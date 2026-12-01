@@ -36,6 +36,7 @@
 | `vault/gravitee_am.yml` | `vault/gravitee_am/service.yml` と `vault/gravitee_am/oidc.yml` | Authentik は OIDC だけを読む |
 | `vault/hermes.yml` | `vault/hermes/oidc.yml` | Authentik の playbook。Hermes の Authentik のユーザーのパスワードと TOTP の種の置き先は決めていない |
 | `vault/opnsense.yml` | `vault/opnsense/oidc.yml` | Authentik の playbook。Hermes の API キー(控え)の置き先は決めていない |
+| `vault/livekit.yml` | `vault/livekit/service.yml` | LiveKit の playbook |
 | `vault/truecommand.yml` | `vault/truecommand/service.yml` | どの playbook も読まない(緊急用の管理者の控え) |
 | `vault/truenas.yml` | `vault/truenas/service.yml` | どの playbook も読まない(TrueNAS の管理者の控え) |
 | `vault/ssh.yml` | `vault/ssh/service.yml` | VM 構築と SSH を使う単発ツール |

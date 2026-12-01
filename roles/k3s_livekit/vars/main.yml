@@ -1,0 +1,40 @@
+# チャートへ渡す values の基本値。API の鍵は ConfigMap に置かず、Secret(livekit-keys)のファイルから読ませる。
+---
+__livekit_keys_secret: livekit-keys
+__livekit_values:
+  image:
+    tag: "{{ livekit_version }}"
+  # 映像・音声は、ノードのネットワークではなく、LoadBalancer の専用の IP で受ける
+  podHostNetwork: false
+  # チャートの Ingress と LoadBalancer は使わない(Ingress は k3s ロールが作る)
+  loadBalancer:
+    type: disable
+  livekit:
+    rtc:
+      udp_port: "{{ livekit_rtc_udp_port }}"
+      tcp_port: "{{ livekit_rtc_tcp_port }}"
+      # UDP を1つのポートに束ねるため、ポートの範囲は指定しない
+      port_range_start: null
+      port_range_end: null
+      # 端末へ知らせる IP は、STUN で調べず、LoadBalancer の専用の IP にする
+      use_external_ip: false
+      node_ip: "{{ livekit_rtc_address }}"
+    key_file: keys.yaml
+    webhook:
+      api_key: "{{ livekit_api_key }}"
+      urls: "{{ livekit_webhook_urls }}"
+  storeKeysInSecret:
+    enabled: true
+    existingSecret: "{{ __livekit_keys_secret }}"
+  # 鍵の Secret が変わったら、Pod を入れ替えて読み直す
+  podAnnotations:
+    checksum/keys: "{{ ({livekit_api_key: livekit_api_secret} | to_json) | hash('sha256') }}"
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      memory: 1Gi
+__livekit_rtc_labels:
+  app.kubernetes.io/name: livekit-server
+  app.kubernetes.io/instance: "{{ livekit_release_name }}"

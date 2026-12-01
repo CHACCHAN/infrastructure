@@ -8,6 +8,8 @@ pve_vm_storage: ssd01
 # 予約済みの ID(docs/design/network.md)。VIP は 172.16.<vlan>.<ID>
 k3s_api_vip_id: 6
 k3s_ingress_vip_id: 5
+# LiveKit の映像・音声を受ける MetalLB の専用の IP
+k3s_livekit_vip_id: 7
 # ACMEのEmail
 cert_manager_acme_email: chacchan.info@gmail.com
 # 証明書の発行者
@@ -29,6 +31,7 @@ gravitee_console_host: "gravitee-console.{{ lab_domain }}"
 gravitee_am_host: "gravitee-am.{{ lab_domain }}"
 truenas_host: "truenas.{{ lab_domain }}"
 truecommand_host: "truecommand.{{ lab_domain }}"
+livekit_host: "livekit.{{ lab_domain }}"
 # クラスタ内から Traefik へ向ける公開ホスト名(Pod からの OIDC の通信などが、外の DNS に頼らないようにする)
 k3s_ingress_hosts:
   - "{{ authentik_host }}"
@@ -144,9 +147,20 @@ helm_network_policies:
     - cnpg-system
     - gravitee-am
   truecommand: []
+  # comu の api が、クラスタ内の Service で LiveKit の API を使う。LiveKit は、参加・退出を comu に知らせる(webhook)
+  livekit:
+    - comu
   # Tunnel のコネクタ。外向きの通信も、ロール(k3s_cloudflared)で絞る
   cloudflared: []
   # Longhorn の管理 UI の Pod だけ(Longhorn 本体は、チャートの NetworkPolicy が絞る)
   longhorn-system: []
 # Longhorn のバックアップ先(TrueNAS の NFS 共有。k3s ノードの 172.16.12.0/24 にだけ公開している)
 longhorn_backup_target: "nfs://{{ hostvars['truenas01'].ansible_host }}:/mnt/Storage/Longhorn"
+# Ingress のほかの MetalLB のプール(k3s_metallb)。LiveKit の映像・音声の LoadBalancer だけが使う
+metallb_extra_pools:
+  - name: livekit
+    address: "172.16.{{ vlan }}.{{ k3s_livekit_vip_id }}/32"
+# LiveKit の映像・音声を受ける IP と、参加・退出の知らせの送り先(comu の Service)
+livekit_rtc_address: "172.16.{{ vlan }}.{{ k3s_livekit_vip_id }}"
+livekit_webhook_urls:
+  - http://comu.comu.svc.cluster.local/api/calls/livekit/webhook

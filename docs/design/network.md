@@ -35,6 +35,7 @@ IP   = 172.16.<VLAN>.<ID>
 | --- | --- | --- |
 | 12 | 5 | Ingress の VIP(`172.16.12.5`) |
 | 12 | 6 | k3s API の VIP(`172.16.12.6`) |
+| 12 | 7 | LiveKit の映像・音声の VIP(`172.16.12.7`) |
 
 ### 物理構成
 
@@ -73,7 +74,7 @@ IP   = 172.16.<VLAN>.<ID>
 
 - リモートアクセスは `cloudflared` を使う。
 - 管理UI(Proxmox・PBS・TrueNAS・OPNsense)は LAN 内だけで使う。Cloudflare Tunnel には載せない。
-- k3s のクラスタ内アプリのうち、Authentik・OpenWebUI・Nextcloud Hub を Cloudflare Tunnel で公開する。Gravitee API Management のポータル・ゲートウェイと Gravitee Access Management のログイン中継も公開する。Gravitee API Management のコンソール・管理 API と Gravitee Access Management の管理 UI・管理 API は LAN と VPN からだけ使う。LiteLLM・CLIProxyAPI・TrueCommand と Longhorn の管理 UI は載せない。詳細と未決は [k3s.md](k3s.md)。
+- k3s のクラスタ内アプリのうち、Authentik・OpenWebUI・Nextcloud Hub を Cloudflare Tunnel で公開する。Gravitee API Management のポータル・ゲートウェイと Gravitee Access Management のログイン中継も公開する。Gravitee API Management のコンソール・管理 API と Gravitee Access Management の管理 UI・管理 API は LAN と VPN からだけ使う。LiteLLM・CLIProxyAPI・TrueCommand・LiveKit と Longhorn の管理 UI は載せない(LiveKit の映像・音声は UDP で、Tunnel を通らない)。詳細と未決は [k3s.md](k3s.md)。
 
 ## 未決
 
