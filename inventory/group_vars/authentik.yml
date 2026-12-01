@@ -56,6 +56,10 @@ authentik_oidc_clients:
     slug: touge
     redirect_uris:
       - https://touge.{{ lab_domain }}/auth/callback
+  - name: Home Assistant
+    slug: home-assistant
+    redirect_uris:
+      - https://{{ home_assistant_host }}/auth/oidc/callback
 
 # SAML でログインするアプリケーション(OIDC を持たないアプリ)
 authentik_saml_apps:

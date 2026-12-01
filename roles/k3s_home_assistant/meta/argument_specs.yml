@@ -1,0 +1,55 @@
+---
+argument_specs:
+  main:
+    short_description: Home Assistant をコミュニティのチャートで k3s に置き、LAN に公開し、緊急用の管理者を作る
+    description:
+      - 接続とリリースの適用は k3s ロール(helm_*)に任せる。
+      - 状態(/config)は Longhorn のボリュームに置く。
+      - ログインは hass-oidc-auth による Authentik の OIDC(クライアント home-assistant。Home Assistant の画面で設定する)と、緊急用の管理者。
+    options:
+      home_assistant_chart_version:
+        type: str
+        description: "チャートのバージョン(Home Assistant のイメージは、チャートの appVersion の版)"
+      home_assistant_chart_repo_url:
+        type: str
+        description: "チャートのリポジトリの URL"
+      home_assistant_release_name:
+        type: str
+        description: "Helm のリリース名(Service の名前も同じ)"
+      home_assistant_namespace:
+        type: str
+        description: "リリースの namespace(インベントリの helm_network_policies にも宣言する)"
+      home_assistant_port:
+        type: int
+        description: "チャートが作る Service のポート"
+      home_assistant_host:
+        type: str
+        required: true
+        description: "Home Assistant の公開ホスト名(インベントリで宣言する)"
+      home_assistant_storage_size:
+        type: str
+        description: "状態を置くボリュームの大きさ(Longhorn。広げられるが縮められない)"
+      home_assistant_timezone:
+        type: str
+        description: "コンテナのタイムゾーン"
+      home_assistant_trusted_proxies:
+        type: list
+        elements: str
+        description: "X-Forwarded-For を信じる送信元(CIDR)。最初のインストールでだけ設定する"
+      home_assistant_admin_user:
+        type: str
+        description: "緊急用の管理者のユーザー名"
+      home_assistant_admin_name:
+        type: str
+        description: "緊急用の管理者の表示名"
+      home_assistant_admin_password:
+        type: str
+        required: true
+        no_log: true
+        description: "緊急用の管理者のパスワード(vault/home_assistant.yml)"
+      home_assistant_language:
+        type: str
+        description: "緊急用の管理者の言語"
+      home_assistant_values:
+        type: dict
+        description: "Helm values の上書き(基本値へ再帰的に合成する。例: resources)"

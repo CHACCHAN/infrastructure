@@ -32,6 +32,7 @@ gravitee_am_host: "gravitee-am.{{ lab_domain }}"
 truenas_host: "truenas.{{ lab_domain }}"
 truecommand_host: "truecommand.{{ lab_domain }}"
 livekit_host: "livekit.{{ lab_domain }}"
+home_assistant_host: "ha.{{ lab_domain }}"
 # クラスタ内から Traefik へ向ける公開ホスト名(Pod からの OIDC の通信などが、外の DNS に頼らないようにする)
 k3s_ingress_hosts:
   - "{{ authentik_host }}"
@@ -149,6 +150,9 @@ helm_network_policies:
   truecommand: []
   # comu の api が、クラスタ内の Service で LiveKit の API を使う。LiveKit は、参加・退出を comu に知らせる(webhook)
   livekit:
+    - comu
+  # comu の api が、クラスタ内の Service で Home Assistant を使う(カメラ)
+  home-assistant:
     - comu
   # Tunnel のコネクタ。外向きの通信も、ロール(k3s_cloudflared)で絞る
   cloudflared: []

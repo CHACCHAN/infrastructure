@@ -1,0 +1,18 @@
+# Home Assistant をコミュニティのチャートで k3s に置き、緊急用の管理者を作る。
+# 実行例: ansible-playbook playbooks/k3s/home_assistant.yml [--check --diff] 2>&1 | cat
+---
+- name: Home Assistant を適用する
+  hosts: "k3s[0]"
+  connection: local
+  gather_facts: false
+  vars:
+    # connection: local は kubernetes ライブラリを持たないシステムの Python を選ぶため、ansible 本体の Python に固定する。
+    ansible_python_interpreter: "{{ ansible_playbook_python }}"
+    helm_api_token: "{{ vault_k3s_api_token }}"
+    helm_ca_cert: "{{ vault_k3s_ca_cert }}"
+    home_assistant_admin_password: "{{ vault_home_assistant_admin_password }}"
+  vars_files:
+    - "{{ playbook_dir }}/../../vault/k3s.yml"
+    - "{{ playbook_dir }}/../../vault/home_assistant.yml"
+  roles:
+    - k3s_home_assistant
