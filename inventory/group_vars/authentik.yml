@@ -56,6 +56,10 @@ authentik_oidc_clients:
     slug: touge
     redirect_uris:
       - https://touge.{{ lab_domain }}/auth/callback
+  - name: comu
+    slug: comu
+    redirect_uris:
+      - https://{{ comu_host }}/api/auth/callback
   - name: Home Assistant
     slug: home-assistant
     redirect_uris:

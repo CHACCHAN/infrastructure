@@ -33,8 +33,8 @@
 
 ### アプリ
 
-- PostgreSQL は k3s で運用する。CloudNativePG(オペレーターの `cloudnative-pg` と、DB 本体を作る `cluster` の2つのチャート)を使う。PostgreSQL を使うアプリ(Authentik・OpenWebUI・LiteLLM・Nextcloud Hub・Gravitee API Management・Gravitee Access Management)ごとに専用のクラスタを置き、アプリ同士で共有しない(1つのアプリの DB の障害・更新・削除を、ほかのアプリに及ぼさないため)。インスタンスは1つで、ボリュームは Longhorn(複製数2)に置く。
-- 次のアプリを、旧構成から引き継いで k3s で動かす: Authentik、PostgreSQL、OpenWebUI。LiteLLM Proxy・CLIProxyAPI・Nextcloud Hub・Gravitee API Management(APIM)・Gravitee Access Management(AM)・TrueCommand・LiveKit・Home Assistant を足す。CLIProxyAPI 以外は、Helm のチャートで入れる。
+- PostgreSQL は k3s で運用する。CloudNativePG(オペレーターの `cloudnative-pg` と、DB 本体を作る `cluster` の2つのチャート)を使う。PostgreSQL を使うアプリ(Authentik・OpenWebUI・LiteLLM・Nextcloud Hub・Gravitee API Management・Gravitee Access Management・comu)ごとに専用のクラスタを置き、アプリ同士で共有しない(1つのアプリの DB の障害・更新・削除を、ほかのアプリに及ぼさないため)。インスタンスは1つで、ボリュームは Longhorn(複製数2)に置く。
+- 次のアプリを、旧構成から引き継いで k3s で動かす: Authentik、PostgreSQL、OpenWebUI。LiteLLM Proxy・CLIProxyAPI・Nextcloud Hub・Gravitee API Management(APIM)・Gravitee Access Management(AM)・TrueCommand・自作の comu と、comu が使う LiveKit・Home Assistant を足す。CLIProxyAPI 以外は、Helm のチャートで入れる。
 - 証明書は cert-manager で自動取得する。
 - リモートアクセスの VPN(WireGuard)と DDNS は、ルータ(OPNsense)が担う予定。k3s では動かさない。
 - 再現性の範囲:
@@ -126,8 +126,8 @@ kubectl・Ansible
 
 ### 決定済み
 
-- 導入の順序: トークン → MetalLB → cert-manager → Longhorn → CloudNativePG のオペレーター → Authentik → OpenWebUI・LiteLLM・CLIProxyAPI・Nextcloud Hub → AM → AM の画面での設定 → APIM → cloudflared。TrueCommand と Home Assistant は Longhorn と Authentik のあとなら、いつ入れてもよい。LiveKit は、MetalLB に LiveKit のプールを足してから入れる。Longhorn の管理 UI と APIM のコンソールは、Authentik を入れるまで開けない(認証プロキシのミドルウェアが無いため)。
-- namespace はアプリごとに分ける(`cert-manager`、`longhorn-system`、`cnpg-system`、`authentik`、`gravitee`、`gravitee-am`、`truecommand`、`livekit`、`home-assistant` など)。アプリ専用の DB(PostgreSQL)は、アプリと別の `<アプリの namespace>-db` に置く(アプリの namespace は Traefik からも受けるため、DB には届かないよう分ける)。
+- 導入の順序: トークン → MetalLB → cert-manager → Longhorn → CloudNativePG のオペレーター → Authentik → OpenWebUI・LiteLLM・CLIProxyAPI・Nextcloud Hub → AM → AM の画面での設定 → APIM → cloudflared。TrueCommand と Home Assistant は Longhorn と Authentik のあとなら、いつ入れてもよい。comu は、LiveKit のあとに入れる(LiveKit は、MetalLB に LiveKit のプールを足してから入れる)。Longhorn の管理 UI と APIM のコンソールは、Authentik を入れるまで開けない(認証プロキシのミドルウェアが無いため)。
+- namespace はアプリごとに分ける(`cert-manager`、`longhorn-system`、`cnpg-system`、`authentik`、`gravitee`、`gravitee-am`、`truecommand`、`livekit`、`comu`、`home-assistant` など)。アプリ専用の DB(PostgreSQL)は、アプリと別の `<アプリの namespace>-db` に置く(アプリの namespace は Traefik からも受けるため、DB には届かないよう分ける)。
 - 証明書:
   - Let's Encrypt と Cloudflare の DNS-01 を使う。ドメインは `lab_domain`(`cc-chacchan.com`、`inventory/group_vars/all/domain.yml`)。ホスト名がインターネットに出ないよう、ワイルドカード1枚(`*.cc-chacchan.com`)にする。
   - 証明書は `kube-system` に置き、Traefik の既定の証明書(`TLSStore` の `default`)にする。各アプリの Ingress は、証明書を個別に持たない。
@@ -136,7 +136,7 @@ kubectl・Ansible
   - Cloudflare の API トークンは、対象ゾーンの DNS の編集とゾーンの読み取り(cert-manager がゾーンの ID を引くため)だけを許可する。`vault/cloudflare.yml` に置く。ACME の連絡先メールアドレスはインベントリに宣言する(`cert_manager_acme_email`)。
 - Longhorn: 複製数は、ノードが1台の間は1、2台以上なら2(CSI・マネージャーの Pod の数は、ノードの数)。ノード停止時の Pod 削除ポリシーと、同時リビルド数の制限(1)を設定する。管理 UI は認証を持たないため、Authentik の認証プロキシを通して公開する(`longhorn`)。
 - PostgreSQL: メジャーバージョン17、pgvector を含む CloudNativePG の `standard` イメージ。アプリごとの専用のクラスタ(1インスタンス、ボリューム 5Gi)は、アプリのロールが作る(`k3s_postgresql`)。DB とその所有者のロールを宣言で作り、パスワードはアプリの vault(`vault/<アプリ名>.yml`)に置く。スーパーユーザーのアクセスは無効にする。インスタンスが1つの間は PodDisruptionBudget を置かない(ノードの退避を止めないため)。CLIProxyAPI は PostgreSQL を使わない(後述)。
-- 公開ホスト名は `<名前>.<lab_domain>` で、インベントリ(`inventory/group_vars/k3s.yml` とサービス別の `litellm.yml`・`authentik.yml`)に宣言する(`auth`・`ai`・`litellm`・`longhorn`・`hermes`・`hermes-security`・`hermes-platform`・`opnsense`・`cliproxy`・`nextcloud`・`gravitee`・`gravitee-console`・`gravitee-am`・`truenas`・`truecommand`・`livekit`・`ha`)。TLS は Traefik で終端し、Ingress は Traefik の既定の証明書を使う。
+- 公開ホスト名は `<名前>.<lab_domain>` で、インベントリ(`inventory/group_vars/k3s.yml` とサービス別の `litellm.yml`・`authentik.yml`)に宣言する(`auth`・`ai`・`litellm`・`longhorn`・`hermes`・`hermes-security`・`hermes-platform`・`opnsense`・`cliproxy`・`nextcloud`・`gravitee`・`gravitee-console`・`gravitee-am`・`truenas`・`truecommand`・`comu`・`livekit`・`ha`)。TLS は Traefik で終端し、Ingress は Traefik の既定の証明書を使う。
 - アプリの秘密情報は `vault/<アプリ名>.yml` に置く(DB のパスワードも含む)。
 - ログインは、すべてのアプリで Authentik の SSO(OIDC)にする(OpenWebUI・LiteLLM・Nextcloud Hub、AM を経由する APIM)。OIDC を持たず SAML だけを持つアプリ(TrueCommand)は、SAML にする。Ansible が管理するのは、OIDC の接続(Authentik の OIDC クライアントと、各アプリの接続先)まで。本体が OIDC を持たないアプリは、OPNsense と同じく Authentik の OIDC クライアントだけを置き、アプリ側の接続はアプリの画面で設定する。グループの作成、グループの所属、アプリケーションを使えるグループの結びつけ、Authentik の管理者権限は、Authentik の画面で設定する(状態)。例外は、認証プロキシで守る画面と TrueCommand を使えるグループだけ(後述)。権限はグループに付け、ユーザーには直接付けない。アプリは、Authentik が渡すグループ(`groups`)を見て権限を決める。
 - Ansible が持つアカウントは、緊急用のユーザーだけにする。緊急用のパスワードは機械的に作った値をそのまま使う(人が決めるパスワードより強いため)。普段使うユーザーと、グループの所属は状態で、Authentik の画面で決める。MFA を登録していないユーザーには、ログインの途中で登録させる。
@@ -149,11 +149,11 @@ kubectl・Ansible
   - 守る画面は、Authentik のアプリケーション(プロキシプロバイダー、アプリケーションごとの forward auth)として Blueprint で宣言する(`authentik_proxy_apps`)。問い合わせには、Authentik 内蔵のアウトポストが答える。アウトポストの設定(ブラウザを送る Authentik の URL など)も Blueprint で宣言する。
   - Traefik のミドルウェア(`authentik` namespace の `forward-auth`)を、守る画面の Ingress に掛ける。ミドルウェアが無いとき、Traefik はその画面を通さない。
   - 使えるのは、グループ `admins` と `services`(Hermes Agent が自動で管理するためのグループ)のメンバーだけ。これだけは、Authentik の画面ではなく Blueprint で宣言する(`authentik_proxy_access_groups`)。守る画面の多くは自分で権限を分けられず、入れた全員がすべての操作をできる(APIM のコンソールは、利用者もログインできる)ため、結びつけを忘れても開かないようにする。グループ自体と所属は、Authentik の画面で作る。
-- アプリの Pod が受ける通信は、NetworkPolicy で絞る。通すのは、同じ namespace、Traefik、名前を挙げた namespace だけ(各アプリの PostgreSQL は、オペレーターとそのアプリ。LiteLLM は OpenWebUI と `gravitee`。CLIProxyAPI は LiteLLM。LiveKit は comu、Home Assistant は comu)。対象は `authentik`・`open-webui`・`litellm`・`cliproxy`・`nextcloud`・`gravitee`・`gravitee-am`・`truecommand`・`livekit`・`home-assistant`・`cloudflared` と各アプリの DB(`<アプリの namespace>-db`。`gravitee-db` は `cnpg-system` と `gravitee`、`gravitee-am-db` は `cnpg-system` と `gravitee-am`)の namespace と、Longhorn の管理 UI の Pod(Longhorn 本体の API は、Longhorn のチャートが置く NetworkPolicy が、Longhorn の Pod だけに絞っている)。外向きの通信は絞らない(LLM の API、Google、Let's Encrypt などへ出るため)。クラスタの基盤(`kube-system`、MetalLB、cert-manager、CloudNativePG のオペレーター、Longhorn の本体)には掛けない。
+- アプリの Pod が受ける通信は、NetworkPolicy で絞る。通すのは、同じ namespace、Traefik、名前を挙げた namespace だけ(各アプリの PostgreSQL は、オペレーターとそのアプリ。LiteLLM は OpenWebUI と `gravitee`。CLIProxyAPI は LiteLLM。LiveKit は comu、comu は LiveKit、Home Assistant は comu)。対象は `authentik`・`open-webui`・`litellm`・`cliproxy`・`nextcloud`・`gravitee`・`gravitee-am`・`truecommand`・`livekit`・`comu`・`home-assistant`・`cloudflared` と各アプリの DB(`<アプリの namespace>-db`。`gravitee-db` は `cnpg-system` と `gravitee`、`gravitee-am-db` は `cnpg-system` と `gravitee-am`)の namespace と、Longhorn の管理 UI の Pod(Longhorn 本体の API は、Longhorn のチャートが置く NetworkPolicy が、Longhorn の Pod だけに絞っている)。外向きの通信は絞らない(LLM の API、Google、Let's Encrypt などへ出るため)。クラスタの基盤(`kube-system`、MetalLB、cert-manager、CloudNativePG のオペレーター、Longhorn の本体)には掛けない。
   - LoadBalancer で LAN に直接出すポート(LiveKit の映像・音声)は、送信元を問わず通す(`helm_network_policy_open_ports`)。Traefik を通らず、LAN の端末から直接届くため。
   - NetworkPolicy を置く namespace と、追加で通す namespace は、インベントリ(`inventory/group_vars/k3s.yml`)の表 `helm_network_policies` に1か所で宣言する。各アプリのロールは、自分の namespace が表に無ければ止まる(宣言を忘れて NetworkPolicy が消えないため)。
   - 送信元の IP による受け入れの制限(Traefik の許可リストなど)は、クラスタ内では設定しない。どこから届くかは、上流のルータ(OPNsense)で一律に管理する。
-- 外部への公開は Cloudflare Tunnel で行う。公開するのは Authentik・OpenWebUI・Nextcloud Hub と、APIM のポータル・ゲートウェイおよび AM のログイン中継。APIM のコンソール・管理 API と AM の管理 UI・管理 API は LAN と VPN からだけ使い、Authentik の認証プロキシで `admins` に限る。LiteLLM・CLIProxyAPI(プロバイダーの認証情報を持ち、API が課金や利用枠につながる)と Longhorn の管理 UI・TrueCommand・LiveKit・Home Assistant は公開せず、LAN と VPN から使う(CLIProxyAPI は管理画面だけ。API はクラスタ内からだけ)。
+- 外部への公開は Cloudflare Tunnel で行う。公開するのは Authentik・OpenWebUI・Nextcloud Hub と、APIM のポータル・ゲートウェイおよび AM のログイン中継。APIM のコンソール・管理 API と AM の管理 UI・管理 API は LAN と VPN からだけ使い、Authentik の認証プロキシで `admins` に限る。LiteLLM・CLIProxyAPI(プロバイダーの認証情報を持ち、API が課金や利用枠につながる)と Longhorn の管理 UI・TrueCommand・comu・LiveKit・Home Assistant は公開せず、LAN と VPN から使う(CLIProxyAPI は管理画面だけ。API はクラスタ内からだけ)。
   - 公開するホスト名は、インベントリ(`inventory/group_vars/k3s.yml`)の `cloudflared_hosts` に宣言する。ここに無いアプリは、LAN と VPN からだけ使う。
   - `cloudflared` を k3s で動かし、Traefik の Tunnel 専用の入口(クラスタ内だけで開く)につなぐ。公開するアプリだけを、この入口に載せる。LAN 用の入口(`172.16.12.5`)とは別にし、外から届く経路を入口で絞れるようにする。
   - Tunnel・経路表(ホスト名から向け先への対応)・DNS は、Cloudflare の画面で管理する(状態)。Ansible が持つのは、`cloudflared` のコネクタ(トークンは `vault/cloudflared.yml`)と、Traefik の Tunnel 専用の入口に載せるアプリ(`cloudflared_hosts`)。
@@ -226,6 +226,13 @@ kubectl・Ansible
   - Authentik に渡す属性は、TrueCommand の公式の文書に合わせる(`unique_name`・`display_name`・`email`。NameID は persistent)。
   - 緊急用の `admin` は、最初に画面を開いたときに作る(最初に開いた人が管理者を作れるため、適用したらすぐに作る)。パスワードは `vault/truecommand.yml`。
   - 認証プロキシは掛けない(自前のログインを持ち、掛けると Authentik が使えないときに緊急用の `admin` へ届かないため)。
+- 自作の comu(家の中の端末を、音声とカメラでつなぐアプリ)を、`comu.<lab_domain>` で LAN に公開する。
+  - チャートは、comu のリポジトリが出す `oci://ghcr.io/chacchan/charts/comu`(イメージも同じ版)。チャートの Ingress と NetworkPolicy は使わず、ほかのアプリと同じく `k3s` ロールとインベントリの表で置く。
+  - データは、専用の PostgreSQL(`comu-db`)に置く。Redis はチャートが置き、ボリュームを持たない(消えてよいものだけを置く)。
+  - ログインは、Authentik の OIDC クライアント `comu`(シークレットは `vault/comu.yml`。リダイレクト URI は `https://comu.<lab_domain>/api/auth/callback`)で行う。comu は ID トークンの `groups` で権限を決め、`admins` を管理者にする(オーナーの判断)。アプリケーションを使えるグループの結びつけは、Authentik の画面で行う(状態)。
+  - カメラは、Home Assistant にあるものを使う。comu の api は、クラスタ内の Service で Home Assistant の API につなぐ。トークンは、OIDC のユーザーが発行した長期のアクセストークン(`vault/home_assistant.yml`。オーナーの判断)。
+  - 映像・音声は、別に入れた LiveKit を使う。Cloudflare Tunnel は映像・音声(UDP)を通せないため、LAN と VPN からだけ使う。
+  - comu はパスワードのログインを持たないため、緊急用のユーザーを置かない。Authentik が使えない間は、新しくログインできない。
 - LiveKit(映像・音声の SFU)を、公式のチャート(`livekit-server`)で、comu と別の namespace(`livekit`)に置く(オーナーの判断)。
   - 合図(WebSocket)は Ingress の `livekit.<lab_domain>`。映像・音声は、MetalLB の専用の IP(`172.16.12.7`)の LoadBalancer で LAN に出す(UDP 7882 に束ね、TCP 7881 を控えにする。オーナーの判断)。Pod がどのノードに移っても、端末から見える IP は変わらない。チャートの既定のノードのネットワーク(`hostNetwork`)は使わない。
   - LoadBalancer は `externalTrafficPolicy: Local` にし、端末の IP を保つ。MetalLB は、LiveKit の Pod がいるノードからこの IP を広告する。
