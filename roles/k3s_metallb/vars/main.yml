@@ -1,5 +1,42 @@
-# k3s 内蔵の Traefik のチャートへ渡す values(HelmChartConfig)。
+# MetalLB のリリースに続けて適用するマニフェストと、k3s 内蔵の Traefik のチャートへ渡す values(HelmChartConfig)。
 ---
+__metallb_manifests:
+  - apiVersion: metallb.io/v1beta1
+    kind: IPAddressPool
+    metadata:
+      name: "{{ metallb_pool_name }}"
+      namespace: "{{ metallb_namespace }}"
+    spec:
+      addresses:
+        - "{{ metallb_pool_address }}"
+  - apiVersion: metallb.io/v1beta1
+    kind: L2Advertisement
+    metadata:
+      name: "{{ metallb_pool_name }}"
+      namespace: "{{ metallb_namespace }}"
+    spec:
+      ipAddressPools:
+        - "{{ metallb_pool_name }}"
+  # k3s 内蔵の Traefik を全ノードに置き、VIP を持つノードの Traefik が直接受ける(クライアントの IP が保たれる)
+  - apiVersion: helm.cattle.io/v1
+    kind: HelmChartConfig
+    metadata:
+      name: traefik
+      namespace: kube-system
+    spec:
+      valuesContent: "{{ __metallb_traefik_values | to_nice_yaml }}"
+# 追加のプールは、注釈で名指しした Service にだけ割り当てる(Traefik の Service が取らないように)
+__metallb_extra_pool_manifests: >-
+  {%- set out = [] -%}
+  {%- for pool in metallb_extra_pools -%}
+  {%- set _ = out.append({'apiVersion': 'metallb.io/v1beta1', 'kind': 'IPAddressPool',
+        'metadata': {'name': pool.name, 'namespace': metallb_namespace},
+        'spec': {'addresses': [pool.address], 'autoAssign': false}}) -%}
+  {%- set _ = out.append({'apiVersion': 'metallb.io/v1beta1', 'kind': 'L2Advertisement',
+        'metadata': {'name': pool.name, 'namespace': metallb_namespace},
+        'spec': {'ipAddressPools': [pool.name]}}) -%}
+  {%- endfor -%}
+  {{ out }}
 __metallb_traefik_values:
   deployment:
     kind: DaemonSet

@@ -161,10 +161,15 @@ __helm_network_policy_manifest:
     podSelector: "{{ {'matchLabels': helm_network_policy_pod_labels} if helm_network_policy_pod_labels | length > 0 else {} }}"
     policyTypes:
       - Ingress
-    ingress:
-      - from: >-
-          {%- set peers = [{'podSelector': {}}] + ([__helm_traefik_peer] if helm_ingress | length > 0 else []) -%}
-          {%- for namespace in helm_network_policies[helm_namespace] | default([], true) -%}
-          {%- set _ = peers.append({'namespaceSelector': {'matchLabels': {'kubernetes.io/metadata.name': namespace}}}) -%}
-          {%- endfor -%}
-          {{ peers }}
+    ingress: >-
+      {%- set rules = [{'from': __helm_network_policy_peers}] -%}
+      {%- if helm_network_policy_open_ports | length > 0 -%}
+      {%- set _ = rules.append({'ports': helm_network_policy_open_ports}) -%}
+      {%- endif -%}
+      {{ rules }}
+__helm_network_policy_peers: >-
+  {%- set peers = [{'podSelector': {}}] + ([__helm_traefik_peer] if helm_ingress | length > 0 else []) -%}
+  {%- for namespace in helm_network_policies[helm_namespace] | default([], true) -%}
+  {%- set _ = peers.append({'namespaceSelector': {'matchLabels': {'kubernetes.io/metadata.name': namespace}}}) -%}
+  {%- endfor -%}
+  {{ peers }}

@@ -136,6 +136,10 @@ argument_specs:
       helm_network_policy_pod_labels:
         type: dict
         description: "絞る対象の Pod のラベル。空なら namespace のすべての Pod"
+      helm_network_policy_open_ports:
+        type: list
+        elements: dict
+        description: "送信元を問わず受けるポート({port, protocol} のリスト)。LoadBalancer で LAN に直接出すポートに使う"
       helm_min_ready_nodes:
         type: int
         description: "適用の前に、Ready のノードがこの数以上あることを確かめる。0 なら確かめない"

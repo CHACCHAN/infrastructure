@@ -31,6 +31,8 @@ helm_network_policy: false
 helm_network_policies: {}
 # 絞る対象の Pod のラベル。空なら namespace のすべての Pod
 helm_network_policy_pod_labels: {}
+# 送信元を問わず受けるポート({port, protocol} のリスト)。LoadBalancer で LAN に直接出すポート(Traefik を通らない通信)に使う
+helm_network_policy_open_ports: []
 # 適用の前に、Ready のノードがこの数以上あることを確かめる。0 なら確かめない
 helm_min_ready_nodes: 0
 # リソースが Ready になるまで待つ
