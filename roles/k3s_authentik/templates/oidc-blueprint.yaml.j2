@@ -73,13 +73,6 @@ entries:
       # 結びつけ先は、フロー自身の ID ではなく、ポリシーの結びつけ先としての ID で探す
       target: !Find [authentik_policies.policybindingmodel, [flow__slug, default-authentication-flow]]
       policy: !KeyOf login-failure-lan-policy
-  # 制限のポリシーは、上の式から呼ぶ。フローへ直接は結びつけない
-  - model: authentik_policies.policybinding
-    state: absent
-    identifiers:
-      order: 0
-      target: !Find [authentik_policies.policybindingmodel, [flow__slug, default-authentication-flow]]
-      policy: !KeyOf login-failure-policy
 {% else %}
   # 制限しないときは、ポリシーを消す(フローへの結びつけも一緒に消える)
   - model: authentik_policies_expression.expressionpolicy

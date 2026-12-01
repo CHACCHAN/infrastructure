@@ -20,9 +20,6 @@ ansible_user: debian
 openwebui_host: "ai.{{ lab_domain }}"
 longhorn_host: "longhorn.{{ lab_domain }}"
 hermes_host: "hermes.{{ lab_domain }}"
-# hermes-security・hermes-platform の管理画面のホスト名(Authentik の OIDC クライアントのリダイレクト先)
-hermes_security_host: "hermes-security.{{ lab_domain }}"
-hermes_platform_host: "hermes-platform.{{ lab_domain }}"
 opnsense_host: "opnsense.{{ lab_domain }}"
 cliproxy_host: "cliproxy.{{ lab_domain }}"
 nextcloud_host: "nextcloud.{{ lab_domain }}"
