@@ -13,7 +13,7 @@ Authentik(IdP)を Helm で入れ、アプリの OIDC クライアント・SAML �
 [k3s](../k3s/README.md) ロールに、チャートと、設定の Secret(`authentik-config`)、Blueprint の ConfigMap を渡して適用する。
 
 - OIDC クライアントの `client_id` は slug と同じ。`client_secret` は、アプリ側の vault ファイル(`vault/openwebui.yml` など)の値を、Authentik の Blueprint と、アプリの Secret の両方に渡す。そのため、Authentik を先に完成させなくても、アプリを先に入れられる。
-- クライアントを足すときは、`authentik_oidc_clients` に足し、`playbooks/k3s/authentik.yml` の `authentik_oidc_client_secrets` に secret を足す。
+- クライアントを足すときは、`authentik_oidc_clients` に足し、`playbooks/k3s/authentik.yml` の `authentik_oidc_client_secrets` に secret を足す。`offline_access: true` を付けたクライアントは、`offline_access` スコープと `refresh_token` グラントを許可する(有効期限やローテーションは Authentik の既定のまま)。
 - OIDC を持たず SAML だけを持つアプリ(`authentik_saml_apps`。現在は TrueCommand)には、SAML のプロバイダーとアプリケーションを置く。署名は Authentik の自己署名の証明書で、アプリにはメタデータの URL(`https://<authentik_host>/application/saml/<slug>/metadata/`)を渡す。アプリが読む属性は、`attributes` でユーザーの項目(`username`・`name`・`email`)から作る。使えるのは `access_groups` のどれかのメンバーだけ(アプリの側でグループを見られないため。グループが無い間は、誰も使えない)。
 - Blueprint は3つ(`oidc-clients`、認証プロキシの `forward-auth`、SAML の `saml-apps`)。Authentik が ConfigMap の変更を検知して適用する。playbook は適用の成否を見ないので、Authentik の画面(Customization → Blueprints)で `successful` を確かめる。
 - IP ごとに、ログインの失敗が成功を `authentik_login_failure_limit` 回だけ上回ると、その IP からのログインを拒否する(同じ IP からの成功は、失敗を1回ずつ打ち消す。最初の記録から `authentik_login_failure_expiry` 秒で解ける。緊急用の `akadmin` も同じ IP からは入れない)。解除を待てないときは、別の IP から入るか、ログイン済みのセッションで管理画面の Reputation の記録を消す。

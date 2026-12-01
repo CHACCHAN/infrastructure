@@ -30,6 +30,7 @@ authentik_oidc_clients:
     slug: hermes
     redirect_uris: []
     redirect_uri_regex: ^https://{{ hermes_host | regex_escape }}/.*$
+    offline_access: true
   # hermes-security・hermes-platform は、シークレットを共用しないようにクライアントを分ける
   - name: Hermes Security
     slug: hermes-security

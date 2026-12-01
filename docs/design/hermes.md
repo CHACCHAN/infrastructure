@@ -16,7 +16,7 @@ Hermes Agent と、このリポジトリとの境界。ネットワークは [ne
 
 ### 管理画面
 
-- ログインは Hermes 側の OIDC。Hermes のコールバックのパスは Hermes の側で決まるため、Authentik は `https://hermes.<lab_domain>/` の下のパスをすべて許可する(正規表現)。パスが決まったら、完全一致に絞る。
+- ログインは Hermes 側の OIDC。Hermes のコールバックのパスは Hermes の側で決まるため、Authentik は `https://hermes.<lab_domain>/` の下のパスをすべて許可する(正規表現)。パスが決まったら、完全一致に絞る。リフレッシュトークンを使うため、`hermes` クライアントでは `offline_access` スコープと `refresh_token` グラントを有効にする(有効期限とローテーションのしきい値は Authentik の既定のまま)。
 - 必要な通信は、k3s の全ノード(VLAN12)から `172.16.11.1:9120` と、開発専用機から Authentik(`172.16.12.5:443`)。開発専用機の ufw で、k3s の全ノード(`172.16.12.1`〜`.3`)から 9120番だけを通す(開発専用機の側の状態)。
 - Hermes は k3s のアプリではないため、[k3s.md](k3s.md) の緊急用のユーザーの規則の対象外。ログインの方法は Hermes 側の状態。
 
