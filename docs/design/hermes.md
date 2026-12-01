@@ -44,5 +44,5 @@ Hermes Agent と、このリポジトリとの境界。ネットワークは [ne
 - Hermes に Proxmox・OPNsense・k3s を管理させるときの、権限の細かさ(API トークンの権限の範囲、OPNsense の管理者のユーザーを分けるか)。管理させることは決まっている。
 - vault のパスワードを持つ Hermes(開発専用機)が乗っ取られたときの影響を、どこで抑えるか(VLAN 間の FW、監査のログ)。
 - 開発専用機の上の Hermes の隔離。VM の境界が無く、`docker` グループに入れると開発専用機の root と同じことができ、同じマシンのほかのユーザーの環境(SSH 鍵を含む)に届く。
-- LLM の接続先(LiteLLM の `hermes_llm`。[k3s.md](k3s.md))の仮想キーと予算を、Hermes ごとに分けるか。
+- LLM の接続先(LiteLLM。[k3s.md](k3s.md))の仮想キーと予算を、Hermes ごとに分けるか。
 - Hermes の状態(開発専用機のホーム)の保護。

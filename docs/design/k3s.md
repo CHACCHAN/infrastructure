@@ -174,7 +174,7 @@ kubectl・Ansible
 - クラスタ内から公開ホスト名を引くと、Traefik の Service を返す(CoreDNS の `coredns-custom`)。Pod から Authentik への OIDC の通信が、外の DNS([network.md](network.md) の名前解決)に頼らないようにする。
 - OpenWebUI はボリュームを持たず、データを PostgreSQL に置く。LLM への接続は OpenWebUI の管理画面で登録する。SSO でのアカウント作成(`ENABLE_OAUTH_SIGNUP`)とメールでの統合(`OAUTH_MERGE_ACCOUNTS_BY_EMAIL`)を有効にする。Authentik では、ユーザーが自分でメールアドレスを変えられないようにする。
 - LiteLLM は `litellm_settings.drop_params: true` とし、接続先が対応しないパラメーターを除外する。ストリーミングの要求では、最初の応答が届くまで15秒ごとに SSE のコメントを送る(`sse_keepalive_ping_interval_seconds`。Cloudflare などの中継の時間切れを防ぐため。送ったあとの失敗は、HTTP のステータスではなくストリームの中のエラーとして届く)。設定は inventory の Helm values に宣言する。
-- LiteLLM は、チャートの PostgreSQL を使わず、専用の PostgreSQL(`k3s_postgresql`)に接続する。`store_model_in_db` を有効にし、モデル・ルーティンググループ・フォールバックは管理画面で登録する(状態。DB に残る)。`litellm` グループは `k3s` を子に持つ。Hermes Agent が使うモデルの名前は `hermes_llm` にする。
+- LiteLLM は、チャートの PostgreSQL を使わず、専用の PostgreSQL(`k3s_postgresql`)に接続する。`store_model_in_db` を有効にし、モデルは管理画面で登録する(状態。DB に残る)。プロバイダー間の負荷分散・会話単位のセッション固定・リトライ・フェイルオーバーは CLIProxyAPI が担い、LiteLLM はモデルごとに CLIProxyAPI の統一モデル名を1対1でつなぐパイプ(認証・仮想キー・利用履歴)に徹する(Auto Router・ルーティンググループ・フォールバックは使わず、二重のリトライとクールダウンを避けるため `num_retries: 0`・`disable_cooldowns: true` にする)。`litellm` グループは `k3s` を子に持つ。
 - LiteLLM の仮想キーは認証の方法として Ansible で管理する。キーの論理名と利用範囲(許可モデル・予算・レート制限など)は `inventory/group_vars/litellm.yml`、秘密・ハッシュ・非公開の設定は `vault/litellm_keys.yml` に分ける。仮想キーは既存のハッシュで識別し、専用 playbook で宣言した設定だけを管理 API で更新する。Helm の適用とは分ける。通常適用ではキーの発行・停止・再発行を行わない。確認値を要求する専用のキー操作は、新しい秘密を暗号化保存してから管理 API で発行・利用停止・再開・ローテーションする。ローテーションは無料版のキー発行 API を使い、新キーの配布後に別操作で旧キーを停止する。中断時は同じ秘密で回復し、台帳は排他制御する。利用サービスへの配布は手動。削除は行わない。プロバイダーの認証情報は `LITELLM_SALT_KEY`(`vault/litellm.yml`)で暗号化されて DB に残る。
 - 汎用 API ゲートウェイとして Gravitee API Management(APIM) Community Edition と Gravitee Access Management(AM) Community Edition を置く。利用者は開発者ポータルで購読と API キーの発行を行い、ゲートウェイから LiteLLM やほかの API を使う(LiteLLM へログインする必要をなくすため)。
   - ブラウザのログインは Authentik → AM → APIM の SSO にする。APIM Community Edition は汎用の外部 OIDC プロバイダーである Authentik に直接接続できない(汎用 OpenID Connect は有料の Enterprise Edition の機能)。無料で使える LDAP はユーザーの初回作成時にしかロールを設定しないため、ログインのたびにロールの対応づけを再適用できる Gravitee AM を使う。AM は `full_profile` の userinfo で Authentik の `groups` を APIM に渡す。コンソールでは、ユーザーにロールを手で付けない。手で付けたロールは再同期で消えず、その範囲ではグループからの対応づけより優先されるため(グループから外しても権限が残る)。
@@ -195,7 +195,7 @@ kubectl・Ansible
   - 管理画面は OIDC を持たず、ログインは共有の管理キー(`vault/cliproxy.yml`)だけ。認証プロキシは、公開ホスト名のすべてのパスに掛ける。認証プロキシを通ったあとも、管理キーを求められる。
   - Authentik が使えないときは、k3s01 の上の `k3s kubectl port-forward` と SSH のポート転送で管理画面を使う(緊急用のユーザーの代わり)。
   - 設定とプロバイダーの認証情報は、Longhorn のボリューム(1Gi、Pod は1つ)にファイルで置く。コンテナ内は公式のパス(設定 `/CLIProxyAPI/config.yaml`、認証情報 `/root/.cli-proxy-api`、プラグイン `/CLIProxyAPI/plugins`)を使う。設定は PVC 内の `config/config.yaml` を `subPath` でマウントする。設定の初期値(API キーなど)は、設定ファイルが無いときだけ Ansible が渡し、以降は管理画面で変えた内容がファイルに残る(状態)。
-  - LiteLLM は、クラスタ内の Service へ直接つなぐ。
+  - LiteLLM は、クラスタ内の Service へ直接つなぐ。プロバイダー・アカウント間の負荷分散とフェイルオーバーは CLIProxyAPI が担い、会話の初回ターンを `round-robin` で分散し、2ターン目以降は `session-affinity`(LCP キャッシュ)で同じプロバイダー・アカウントへ固定して上流のプロンプトキャッシュを効かせる。複数プロバイダーにまたがるモデルは `oauth-model-alias` で統一モデル名に束ね、予備枠は認証ファイルの `priority` を下げて後ろへ回す(設定は管理画面・API で管理する状態)。
   - プラグインは有効にする(設定の初期値)。入れるのは、管理画面から公式ストアのもの(第三者の作者のものを含む)だけで、公式以外のストア(`plugins.store-sources`)は足さない。プラグインは CLIProxyAPI のプロセスの中で動き、認証情報に触れられるため、入れるものは人が選ぶ。
   - 入れたプラグインも、同じボリュームに置く。コンテナの中に置くと、Pod を作り直すたびに消えるため。
   - 管理画面のファイルは、CLIProxyAPI が GitHub の最新のリリースから取得する(バージョンを固定する規則の例外)。CLIProxyAPI に、取得するバージョンを指定する方法がないため。

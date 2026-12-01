@@ -8,7 +8,7 @@ LiteLLM Proxy(LLM API のゲートウェイ)を Helm で入れる。設計は [d
 
 前提: CloudNativePG のオペレーターが入っている(`playbooks/k3s/cnpg.yml`)。専用の PostgreSQL(namespace `litellm-db`)は、このロールが [k3s_postgresql](../k3s_postgresql/README.md) で作る。
 
-モデルの追加とプロバイダーの認証情報の登録は、管理画面(`https://<litellm_host>/ui`。Authentik の SSO でログインする)で登録する。Hermes Agent が使うモデルの名前は `hermes_llm` にする。宣言で持ちたいモデルは、`litellm_models`(プロキシの `model_list`)と `vault_litellm_provider_keys`(環境変数名をキーにした辞書)でも足せる。
+モデルの追加とプロバイダーの認証情報の登録は、管理画面(`https://<litellm_host>/ui`。Authentik の SSO でログインする)で登録する。プロバイダー分散・セッション固定・リトライ・フェイルオーバーは CLIProxyAPI が担い、LiteLLM はモデルごとに CLIProxyAPI の統一モデル名を1対1でつなぐパイプ(認証・仮想キー・利用履歴)として運用する(`num_retries: 0`・`disable_cooldowns: true`)。宣言で持ちたいモデルは、`litellm_models`(プロキシの `model_list`)と `vault_litellm_provider_keys`(環境変数名をキーにした辞書)でも足せる。
 
 ## 注意
 
@@ -18,7 +18,7 @@ LiteLLM Proxy(LLM API のゲートウェイ)を Helm で入れる。設計は [d
 - 緊急用の管理者(`litellm_ui_username`、パスワードは `vault_litellm_ui_password`)は、`https://<litellm_host>/fallback/login` からパスワードでログインする。
 - Pod が受ける通信は、同じ namespace、Traefik、インベントリの `helm_network_policies` の `litellm` に挙げた namespace(OpenWebUI)に絞る。OpenWebUI からは、クラスタ内の Service(`http://litellm.<namespace>.svc.cluster.local:4000`)へ直接つなげる。
 - マスターキー(`vault_litellm_master_key`)は API の鍵で、管理画面のログインには使えない。
-- 管理画面で登録したモデル・ルーティンググループ・フォールバック・認証情報・仮想キーは DB に保存される(状態)。仮想キーの設定だけは、下記の専用 playbook で管理する。
+- 管理画面で登録したモデル・認証情報・仮想キーは DB に保存される(状態)。仮想キーの設定だけは、下記の専用 playbook で管理する。
 - 認証情報は `vault_litellm_salt_key` で暗号化される。モデルを登録したあとにこのキーを変えると、登録済みの認証情報が読めなくなる。
 
 ## 管理 API で仮想キーの設定を管理する
