@@ -35,6 +35,7 @@
           LIVEKIT_API_KEY: "{{ comu_livekit_api_key | b64encode }}"
           LIVEKIT_API_SECRET: "{{ comu_livekit_api_secret | b64encode }}"
           HOME_ASSISTANT_TOKEN: "{{ comu_home_assistant_token | b64encode }}"
+          LLM_API_KEY: "{{ comu_llm_api_key | b64encode }}"
     helm_ingress:
       host: "{{ comu_host }}"
       service_port: 80

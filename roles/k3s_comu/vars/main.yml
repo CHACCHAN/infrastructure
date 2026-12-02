@@ -9,6 +9,7 @@ __comu_secret_data:
   LIVEKIT_API_KEY: "{{ comu_livekit_api_key }}"
   LIVEKIT_API_SECRET: "{{ comu_livekit_api_secret }}"
   HOME_ASSISTANT_TOKEN: "{{ comu_home_assistant_token }}"
+  LLM_API_KEY: "{{ comu_llm_api_key }}"
 __comu_values:
   publicOrigin: "https://{{ comu_host }}"
   oidc:
@@ -20,6 +21,10 @@ __comu_values:
     publicUrl: "wss://{{ livekit_host }}"
   homeAssistant:
     url: "{{ comu_home_assistant_url }}"
+  llm:
+    url: "{{ comu_llm_url }}"
+    model: "{{ comu_llm_model }}"
+    effort: "{{ comu_llm_effort }}"
   secret:
     existingSecret: "{{ __comu_secret_name }}"
   # 秘密の Secret が変わったら、Pod を入れ替えて読み直す(existingSecret のとき、チャートは見ない)

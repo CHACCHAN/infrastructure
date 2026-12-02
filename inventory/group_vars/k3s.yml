@@ -31,6 +31,7 @@ truecommand_host: "truecommand.{{ lab_domain }}"
 comu_host: "comu.{{ lab_domain }}"
 livekit_host: "livekit.{{ lab_domain }}"
 home_assistant_host: "ha.{{ lab_domain }}"
+touge_host: "touge.{{ lab_domain }}"
 # クラスタ内から Traefik へ向ける公開ホスト名(Pod からの OIDC の通信などが、外の DNS に頼らないようにする)
 k3s_ingress_hosts:
   - "{{ authentik_host }}"
@@ -44,6 +45,7 @@ cloudflared_hosts:
   - "{{ openwebui_host }}"
   - "{{ nextcloud_host }}"
   - "{{ gravitee_host }}"
+  - "{{ touge_host }}"
 # OpenWebUI の緊急用の管理者(ログイン名。SSO のユーザーのメールアドレスと重ねない。パスワードは vault/openwebui.yml)
 openwebui_admin_email: "admin@{{ lab_domain }}"
 # 重いワークロード(各アプリの PostgreSQL・Open WebUI・Authentik・LiteLLM・Nextcloud Hub・Gravitee)を、heavy_workloads のノードへ寄せる。寄せるだけで、そのノードが止まればほかのノードでも動く(docs/design/hardware.md)
@@ -119,10 +121,12 @@ helm_network_policies:
   nextcloud: []
   gravitee: []
   gravitee-am: []
-  # OpenWebUI と Gravitee Gateway が、クラスタ内の Service で LiteLLM を使う
+  # OpenWebUI・Gravitee Gateway・TOUGE NOCTURNE・comu が、クラスタ内の Service で LiteLLM を使う
   litellm:
     - open-webui
     - gravitee
+    - touge
+    - comu
   # LiteLLM だけが、クラスタ内の Service で CLIProxyAPI を使う(CLIProxyAPI の API は外に出さない)
   cliproxy:
     - litellm
@@ -157,6 +161,10 @@ helm_network_policies:
   # comu の api が、クラスタ内の Service で Home Assistant を使う(カメラ)
   home-assistant:
     - comu
+  touge: []
+  touge-db:
+    - cnpg-system
+    - touge
   # Tunnel のコネクタ。外向きの通信も、ロール(k3s_cloudflared)で絞る
   cloudflared: []
   # Longhorn の管理 UI の Pod だけ(Longhorn 本体は、チャートの NetworkPolicy が絞る)

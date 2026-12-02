@@ -47,7 +47,7 @@ authentik_oidc_clients:
   - name: Touge
     slug: touge
     redirect_uris:
-      - https://touge.{{ lab_domain }}/auth/callback
+      - https://{{ touge_host }}/api/auth/callback
   - name: comu
     slug: comu
     redirect_uris:

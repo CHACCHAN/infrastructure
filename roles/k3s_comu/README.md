@@ -11,11 +11,12 @@
 - CloudNativePG のオペレーターと Longhorn が入っている(専用の PostgreSQL)。
 - LiveKit が入っている(`playbooks/k3s/livekit.yml`)。comu は LiveKit と同じ API の鍵(`vault/livekit.yml`)を使う。
 - Authentik の OIDC クライアント `comu`(`playbooks/k3s/authentik.yml`)。
-- Home Assistant が入っていて(`playbooks/k3s/home_assistant.yml`)、長期のアクセストークン `vault_home_assistant_api_token`(`vault/home_assistant.yml`)がある。comu の api は、クラスタ内の Service で Home Assistant につなぎ、カメラを使う。
+- Home Assistant が入っていて(`playbooks/k3s/home_assistant.yml`)、長期のアクセストークン `vault_home_assistant_api_token`(`vault/home_assistant.yml`)がある。comu の api は、クラスタ内の Service で Home Assistant につなぎ、天気・ニュース・カメラを使う。
+- LiteLLM の仮想キー(`comu`)を発行済みで、`vault/comu.yml` の `vault_comu_llm_api_key` に控え、`helm_network_policies.litellm` に `comu` を含めて `playbooks/k3s/litellm.yml` を適用している。
 
 ## 処理の流れ
 
-[k3s_postgresql](../k3s_postgresql/README.md) で専用の PostgreSQL(`comu-db`)を作り、[k3s](../k3s/README.md) ロールに、秘密の Secret(`comu-secrets`。DB の接続先・OIDC のシークレット・LiveKit の鍵・Home Assistant のトークン)、チャートの values、Ingress、NetworkPolicy(同じ namespace・Traefik・LiveKit)を渡して適用する。チャートの Ingress と NetworkPolicy は使わない。
+[k3s_postgresql](../k3s_postgresql/README.md) で専用の PostgreSQL(`comu-db`)を作り、[k3s](../k3s/README.md) ロールに、秘密の Secret(`comu-secrets`。DB の接続先・OIDC のシークレット・LiveKit の鍵・Home Assistant のトークン・LiteLLM の API キー)、チャートの values、Ingress、NetworkPolicy(同じ namespace・Traefik・LiveKit)を渡して適用する。チャートの Ingress と NetworkPolicy は使わない。
 
 ## ログイン
 

@@ -13,22 +13,37 @@ litellm_values:
       drop_params: true
       # ストリーミングで最初の応答が届くまで、SSE のコメントを送り続け、Cloudflare などの中継の時間切れを防ぐ
       sse_keepalive_ping_interval_seconds: 15
+    # リトライ・フェイルオーバーは CLIProxyAPI が担うため、LiteLLM 側の二重のリトライとクールダウンを無効にする
+    router_settings:
+      num_retries: 0
+      disable_cooldowns: true
   affinity:
     nodeAffinity: "{{ heavy_workload_node_affinity }}"
 
 litellm_managed_keys:
-  - name: client_01
+  - name: gravitee
     settings:
       key_alias: Gravitee
       models:
         - all-proxy-models
-  - name: client_02
+  - name: hermes
     settings:
       key_alias: HermesAgent
       models:
         - all-proxy-models
-  - name: client_03
+  - name: openwebui
     settings:
       key_alias: OpenWebUI
       models:
         - all-proxy-models
+  - name: touge
+    settings:
+      key_alias: Touge
+      models:
+        - sarashina3-mini
+        - deepseek-v4.1-flash
+  - name: comu
+    settings:
+      key_alias: Comu
+      models:
+        - deepseek-v4.1-flash

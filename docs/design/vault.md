@@ -37,6 +37,7 @@
 | `vault/hermes.yml` | `vault/hermes/oidc.yml` | Authentik の playbook |
 | `vault/opnsense.yml` | `vault/opnsense/oidc.yml` | Authentik の playbook |
 | `vault/comu.yml` | `vault/comu/service.yml` と `vault/comu/oidc.yml` | Authentik は OIDC だけを読む |
+| `vault/touge.yml` | `vault/touge/service.yml` と `vault/touge/oidc.yml` | Authentik は OIDC だけを読む |
 | `vault/livekit.yml` | `vault/livekit/service.yml` | LiveKit と comu の playbook |
 | `vault/home_assistant.yml` | `vault/home_assistant/service.yml` と `vault/home_assistant/oidc.yml` | Authentik は OIDC だけを読む。comu の playbook は API のトークンを読む |
 | `vault/livekit.yml` | `vault/livekit/service.yml` | LiveKit の playbook |

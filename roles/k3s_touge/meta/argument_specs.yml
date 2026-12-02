@@ -1,0 +1,79 @@
+---
+argument_specs:
+  main:
+    short_description: 自作の Web ゲーム TOUGE NOCTURNE を公式チャートで k3s に置き、専用の PostgreSQL を作り公開する
+    description:
+      - 接続とリリースの適用は k3s ロール(helm_*)に、DB は k3s_postgresql に任せる。
+      - ログインは Authentik の OIDC(クライアント touge)、LLM はクラスタ内の LiteLLM へ直結する。
+    options:
+      touge_chart_version:
+        type: str
+        description: "チャートのバージョン(イメージの版も同じ)"
+      touge_chart_url:
+        type: str
+        description: "チャートの OCI の URL"
+      touge_release_name:
+        type: str
+        description: "Helm のリリース名(Service の名前も同じ)"
+      touge_namespace:
+        type: str
+        description: "リリースの namespace(インベントリの helm_network_policies にも宣言する)"
+      touge_db_namespace:
+        type: str
+        description: "専用の PostgreSQL の namespace"
+      touge_db_host:
+        type: str
+        description: "PostgreSQL の接続先"
+      touge_db_name:
+        type: str
+        description: "DB とその所有者のロールの名前"
+      touge_db_password:
+        type: str
+        required: true
+        no_log: true
+        description: "DB の所有者のロールのパスワード(vault/touge.yml)"
+      touge_app_key:
+        type: str
+        required: true
+        no_log: true
+        description: "Laravel の APP_KEY(base64:... の形。vault/touge.yml)"
+      touge_reverb_app_key:
+        type: str
+        required: true
+        no_log: true
+        description: "Laravel Reverb のアプリキー(vault/touge.yml)"
+      touge_reverb_app_secret:
+        type: str
+        required: true
+        no_log: true
+        description: "Laravel Reverb のアプリシークレット(vault/touge.yml)"
+      touge_host:
+        type: str
+        required: true
+        description: "TOUGE NOCTURNE の公開ホスト名(インベントリで宣言する)"
+      authentik_host:
+        type: str
+        required: true
+        description: "Authentik の公開ホスト名"
+      touge_oidc_client_id:
+        type: str
+        description: "OIDC の client_id(Authentik の OIDC クライアントの slug)"
+      touge_oidc_client_secret:
+        type: str
+        required: true
+        no_log: true
+        description: "OIDC クライアントのシークレット(vault/touge.yml)"
+      touge_llm_api_url:
+        type: str
+        description: "ライバルの音声・判断・AI 窓口が使う OpenAI 互換 API のベース URL(クラスタ内の LiteLLM)"
+      touge_llm_api_key:
+        type: str
+        required: true
+        no_log: true
+        description: "LiteLLM の仮想キー(vault/touge.yml。Authorization: Bearer ヘッダーで送る)"
+      touge_real_ip_from:
+        type: str
+        description: "nginx が CF-Connecting-IP を信頼する送信元 CIDR"
+      touge_values:
+        type: dict
+        description: "Helm values の上書き(基本値へ再帰的に合成する。例: resources)"

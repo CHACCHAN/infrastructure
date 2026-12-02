@@ -8,7 +8,7 @@
 
 | playbook | 内容 | 実行例 |
 | --- | --- | --- |
-| `litellm_key.yml` | LiteLLM のキーを明示的に発行・利用停止・再開・ローテーションする([確認値と手順](../../roles/k3s_litellm/README.md)) | `ansible-playbook playbooks/utils/litellm_key.yml --check -e litellm_key_name=client_01 -e litellm_key_action=block 2>&1 \| cat` |
+| `litellm_key.yml` | LiteLLM のキーを明示的に発行・利用停止・再開・ローテーションする([確認値と手順](../../roles/k3s_litellm/README.md)) | `ansible-playbook playbooks/utils/litellm_key.yml --check -e litellm_key_name=gravitee -e litellm_key_action=block 2>&1 \| cat` |
 | `k3s_token.yml` | k3s に ServiceAccount(`cluster-admin`)と長期トークンを作り、トークンと認証局の証明書を `vault/k3s.yml` に暗号化して保存する | `ansible-playbook playbooks/utils/k3s_token.yml 2>&1 \| cat` |
 | `k3s_cluster_token.yml` | k3s のクラスタのトークン(サーバーの参加に使う)を `vault/k3s.yml` に保存する。クラスタが動いていれば先頭のホストのトークンを写し、無ければ新しく作る | `ansible-playbook playbooks/utils/k3s_cluster_token.yml 2>&1 \| cat` |
 | `k3s_app_remove.yml` | クラスタからアプリを取り除く(Helm のリリースと namespace を消す) | `ansible-playbook playbooks/utils/k3s_app_remove.yml -e k3s_app_remove_namespace=<名前> -e k3s_app_remove_confirm=<名前> 2>&1 \| cat` |

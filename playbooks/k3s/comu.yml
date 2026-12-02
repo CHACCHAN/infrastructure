@@ -15,6 +15,7 @@
     comu_livekit_api_key: "{{ vault_livekit_api_key }}"
     comu_livekit_api_secret: "{{ vault_livekit_api_secret }}"
     comu_home_assistant_token: "{{ vault_home_assistant_api_token }}"
+    comu_llm_api_key: "{{ vault_comu_llm_api_key }}"
   vars_files:
     - "{{ playbook_dir }}/../../vault/k3s.yml"
     - "{{ playbook_dir }}/../../vault/comu.yml"

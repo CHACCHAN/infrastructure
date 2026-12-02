@@ -75,6 +75,20 @@ argument_specs:
         required: true
         no_log: true
         description: "Home Assistant の長期のアクセストークン(vault/home_assistant.yml)"
+      comu_llm_url:
+        type: str
+        description: "api から見た LiteLLM(クラスタ内の Service)"
+      comu_llm_model:
+        type: str
+        description: "LiteLLM に登録してあるモデル名"
+      comu_llm_effort:
+        type: str
+        description: "推論の強さ(low・medium・high・max など。空ならモデルの既定)"
+      comu_llm_api_key:
+        type: str
+        required: true
+        no_log: true
+        description: "LiteLLM の仮想キー(vault/comu.yml)"
       comu_values:
         type: dict
         description: "Helm values の上書き(基本値へ再帰的に合成する。例: resources)"

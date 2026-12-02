@@ -74,7 +74,7 @@ IP   = 172.16.<VLAN>.<ID>
 
 - リモートアクセスは `cloudflared` を使う。
 - 管理UI(Proxmox・PBS・TrueNAS・OPNsense)は LAN 内だけで使う。Cloudflare Tunnel には載せない。
-- k3s のクラスタ内アプリのうち、Authentik・OpenWebUI・Nextcloud Hub を Cloudflare Tunnel で公開する。Gravitee API Management のポータル・ゲートウェイと Gravitee Access Management のログイン中継も公開する。Gravitee API Management のコンソール・管理 API と Gravitee Access Management の管理 UI・管理 API は LAN と VPN からだけ使う。LiteLLM・CLIProxyAPI・TrueCommand・comu・LiveKit・Home Assistant と Longhorn の管理 UI は載せない(LiveKit の映像・音声は UDP で、Tunnel を通らない)。詳細と未決は [k3s.md](k3s.md)。
+- k3s のクラスタ内アプリのうち、Authentik・OpenWebUI・Nextcloud Hub・TOUGE NOCTURNE を Cloudflare Tunnel で公開する。Gravitee API Management のポータル・ゲートウェイと Gravitee Access Management のログイン中継も公開する。Gravitee API Management のコンソール・管理 API と Gravitee Access Management の管理 UI・管理 API は LAN と VPN からだけ使う。LiteLLM・CLIProxyAPI・TrueCommand・comu・LiveKit・Home Assistant と Longhorn の管理 UI は載せない(LiveKit の映像・音声は UDP で、Tunnel を通らない)。詳細と未決は [k3s.md](k3s.md)。
 
 ## 未決
 

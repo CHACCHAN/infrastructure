@@ -39,12 +39,12 @@ ansible-playbook playbooks/k3s/litellm_manage.yml 2>&1 | cat
 `playbooks/utils/litellm_key.yml` を通常の適用とは別に実行する。対象の論理名と操作を指定し、実行前に確認値を「論理名/操作」の形で渡す。
 
 ```sh
-ansible-playbook playbooks/utils/litellm_key.yml --check -e litellm_key_name=client_01 -e litellm_key_action=block 2>&1 | cat
-ansible-playbook playbooks/utils/litellm_key.yml -e litellm_key_name=client_01 -e litellm_key_action=block -e litellm_key_confirm=client_01/block 2>&1 | cat
+ansible-playbook playbooks/utils/litellm_key.yml --check -e litellm_key_name=gravitee -e litellm_key_action=block 2>&1 | cat
+ansible-playbook playbooks/utils/litellm_key.yml -e litellm_key_name=gravitee -e litellm_key_action=block -e litellm_key_confirm=gravitee/block 2>&1 | cat
 ```
 
-操作は `create`(発行)、`block`(利用停止)、`unblock`(再開)、`rotate`(新キーの準備)、`retire`(配布済みの旧キー停止)。新規発行する場合は、先に inventory へキーの論理名・表示名・許可モデルなどを宣言する。発行するキーは LLM 呼び出し用にし、空の許可モデル一覧は全モデルを許可する LiteLLM の仕様に従う。発行時の表示名には世代ごとのサフィックスを付け、旧キーと新キーの表示名が重複しないようにする。既存の登録があれば `create` は再発行しない。停止・再開も状態が同じなら何もしない。`rotate` は新しいキーを別に発行して台帳の現行キーにし、旧キーを配布完了まで残す。旧キーの停止が終わるまで、次のローテーションは拒否する。配布後に同じ論理名で `retire` を実行し、旧キーを停止する。これらは通常の反復適用とは別の操作にする。
+操作は `create`(発行)、`block`(利用停止)、`unblock`(再開)、`rotate`(新キーの準備)、`retire`(配布済みの旧キー停止)。新規発行する場合は、先に inventory へキーの論理名・表示名・許可モデルなどを宣言する。発行するキーは LLM 呼び出し用にし、空の許可モデル一覧は全モデルを許可する LiteLLM の仕様に従う。新規発行時は宣言した表示名をそのまま使い、ローテーション時の新キーの表示名には世代ごとのサフィックスを付け、旧キーと新キーの表示名が重複しないようにする。既存の登録があれば `create` は再発行しない。停止・再開も状態が同じなら何もしない。`rotate` は新しいキーを別に発行して台帳の現行キーにし、旧キーを配布完了まで残す。旧キーの停止が終わるまで、次のローテーションは拒否する。配布後に同じ論理名で `retire` を実行し、旧キーを停止する。これらは通常の反復適用とは別の操作にする。
 
 発行・交換の秘密は、API 操作前に台帳へ暗号化して保存する。通信失敗や最後の保存失敗では処理中の秘密が残り、同じ論理名・操作で再実行すると同じ秘密で回復する。処理中の操作を別の操作で上書きしない。処理中の台帳を通常適用が使おうとした場合は停止する。台帳の排他ロックが残った場合は、ほかの実行が動いていないことを確認してから `<台帳ファイル>.lock` を取り除く。
 
-キー本体は `ansible-vault edit vault/litellm_keys.yml` で確認し、利用サービスへ手動で配布する。新キーへ利用サービスの設定を更新してから、確認値を `client_01/retire` として `retire` を実行する。旧キーはその操作まで使える。新キーは別キーとして利用量と予算が数えられるため、切り替え中の利用と予算は両方を確認する。Enterprise 専用の再発行 API は使わない。配布の自動化は行わない。削除 API は使わず、利用停止では履歴と台帳を保つ。チェックモードではキーの生成・ファイル保存・API 更新を行わない。
+キー本体は `ansible-vault edit vault/litellm_keys.yml` で確認し、利用サービスへ手動で配布する。新キーへ利用サービスの設定を更新してから、確認値を `gravitee/retire` として `retire` を実行する。旧キーはその操作まで使える。新キーは別キーとして利用量と予算が数えられるため、切り替え中の利用と予算は両方を確認する。Enterprise 専用の再発行 API は使わない。配布の自動化は行わない。削除 API は使わず、利用停止では履歴と台帳を保つ。チェックモードではキーの生成・ファイル保存・API 更新を行わない。
