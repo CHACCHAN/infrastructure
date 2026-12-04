@@ -1,0 +1,21 @@
+# 自作の Web ゲーム TOUGE NOCTURNE(朧峠)を、公式のチャートで k3s に置くロールの既定値。
+# 秘密情報と、公開ホスト名(touge_host・authentik_host)は、既定値を持たない。
+---
+# チャートのバージョン(イメージの版も同じ)
+touge_chart_version: "3.4.0"
+touge_chart_url: oci://ghcr.io/chacchan/charts/touge-nocturne
+# Helm のリリース名(チャートの名前と同じにすると、Service の名前もこれになる)
+touge_release_name: touge-nocturne
+touge_namespace: touge
+# 専用の PostgreSQL(k3s_postgresql が、この namespace に作る)。DB の所有者のロールは、DB と同じ名前
+touge_db_namespace: touge-db
+touge_db_host: "{{ touge_db_namespace }}-rw.{{ touge_db_namespace }}.svc.cluster.local"
+touge_db_name: touge
+# OIDC の client_id(Authentik の OIDC クライアントの slug と同じ)
+touge_oidc_client_id: touge
+# クラスタ内の LiteLLM(ライバルのセリフ・判断・AI 窓口に使う OpenAI 互換 API)
+touge_llm_api_url: http://litellm.litellm.svc.cluster.local:4000/v1
+# nginx が CF-Connecting-IP を信頼する送信元(k3s の既定の cluster-cidr)
+touge_real_ip_from: 10.42.0.0/16
+# Helm values の上書き(基本値へ再帰的に合成する)
+touge_values: {}

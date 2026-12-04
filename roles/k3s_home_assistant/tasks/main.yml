@@ -1,0 +1,62 @@
+---
+# 家の機器を操作する画面のため、LAN と VPN からだけ使う(docs/design/k3s.md)
+- name: 公開ホスト名を Cloudflare Tunnel に載せていないことを確認する
+  ansible.builtin.assert:
+    that: home_assistant_host not in cloudflared_hosts | default([])
+    fail_msg: "Home Assistant は LAN と VPN からだけ使うため、cloudflared_hosts に {{ home_assistant_host }} を入れない"
+    quiet: true
+
+- name: Home Assistant を適用する
+  ansible.builtin.include_role:
+    name: k3s
+  vars:
+    helm_release_name: "{{ home_assistant_release_name }}"
+    helm_chart: home-assistant
+    helm_chart_repo_url: "{{ home_assistant_chart_repo_url }}"
+    helm_chart_version: "{{ home_assistant_chart_version }}"
+    helm_namespace: "{{ home_assistant_namespace }}"
+    helm_values: "{{ __home_assistant_values | combine(home_assistant_values, recursive=True) }}"
+    helm_ingress:
+      host: "{{ home_assistant_host }}"
+      service_port: "{{ home_assistant_port }}"
+    helm_network_policy: true
+
+# Home Assistant は、最初に開いた人に管理者を作らせる。ほかの人に先に作られないよう、適用したらすぐに緊急用の管理者を作る
+# 起動前は Traefik も 404 を返すため、オンボーディングの状態より先に、起動したことを確かめる
+- name: Home Assistant の起動を待つ
+  ansible.builtin.uri:
+    url: "{{ __home_assistant_url }}/manifest.json"
+    status_code: [200, 404, 502, 503]
+  register: __home_assistant_up
+  until: __home_assistant_up.status == 200 or ansible_check_mode
+  retries: 30
+  delay: 10
+  check_mode: false
+  failed_when: __home_assistant_up.status != 200 and not ansible_check_mode
+
+# オンボーディングをすべて終えると、この API は 404 になる
+- name: オンボーディングの状態を調べる
+  ansible.builtin.uri:
+    url: "{{ __home_assistant_url }}/api/onboarding"
+    status_code: [200, 404]
+  register: __home_assistant_onboarding
+  check_mode: false
+  when: __home_assistant_up.status == 200
+
+- name: 緊急用の管理者を作る
+  ansible.builtin.uri:
+    url: "{{ __home_assistant_url }}/api/onboarding/users"
+    method: POST
+    body_format: json
+    body:
+      client_id: "{{ __home_assistant_url }}/"
+      name: "{{ home_assistant_admin_name }}"
+      username: "{{ home_assistant_admin_user }}"
+      password: "{{ home_assistant_admin_password }}"
+      language: "{{ home_assistant_language }}"
+    status_code: 200
+  changed_when: true
+  no_log: true
+  when:
+    - __home_assistant_onboarding.status | default(0) == 200
+    - __home_assistant_onboarding.json | selectattr('step', 'equalto', 'user') | rejectattr('done') | list | length > 0

@@ -1,0 +1,24 @@
+# Home Assistant を、コミュニティのチャート(pajikos/home-assistant-helm-chart)で k3s に置くロールの既定値。
+# 秘密情報と、公開ホスト名(home_assistant_host)は、既定値を持たない。
+---
+# チャートのバージョン(Home Assistant のイメージは、チャートの appVersion の版。0.3.93 は 2026.11.3)
+home_assistant_chart_version: "0.3.93"
+home_assistant_chart_repo_url: https://pajikos.github.io/home-assistant-helm-chart/
+# Helm のリリース名(チャートの名前と同じにすると、Service の名前もこれになる)
+home_assistant_release_name: home-assistant
+home_assistant_namespace: home-assistant
+# チャートが作る Service のポート
+home_assistant_port: 8080
+# 状態(/config。設定・統合・履歴の DB)を置くボリューム(Longhorn)の大きさ
+home_assistant_storage_size: 5Gi
+home_assistant_timezone: Asia/Tokyo
+# X-Forwarded-For を信じる送信元(Traefik の Pod)。最初のインストールでだけ設定し、以降は Home Assistant の画面で変える(状態)。
+# k3s の既定の cluster-cidr に合わせている。vm_k3s で cluster-cidr を変えるときは、ここも変える
+home_assistant_trusted_proxies:
+  - 10.42.0.0/16
+# 緊急用の管理者(最初のオンボーディングで作る。パスワードは vault/home_assistant.yml)
+home_assistant_admin_user: admin
+home_assistant_admin_name: Admin
+home_assistant_language: ja
+# Helm values の上書き(基本値へ再帰的に合成する)
+home_assistant_values: {}

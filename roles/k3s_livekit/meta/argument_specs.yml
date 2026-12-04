@@ -1,0 +1,56 @@
+---
+argument_specs:
+  main:
+    short_description: LiveKit を公式のチャートで k3s に置き、合図を Ingress、映像・音声を MetalLB の専用の IP で LAN に出す
+    description:
+      - 接続とリリースの適用は k3s ロール(helm_*)に任せる。
+      - 状態を持たない(ボリュームは無い)。API の鍵は Secret のファイルから読ませる。
+    options:
+      livekit_chart_version:
+        type: str
+        description: "チャートのバージョン"
+      livekit_chart_repo_url:
+        type: str
+        description: "チャートの配布元の URL"
+      livekit_version:
+        type: str
+        description: "LiveKit 本体のイメージのタグ"
+      livekit_release_name:
+        type: str
+        description: "Helm のリリース名(Service の名前も同じ)"
+      livekit_namespace:
+        type: str
+        description: "リリースの namespace(インベントリの helm_network_policies にも宣言する)"
+      livekit_host:
+        type: str
+        required: true
+        description: "合図(WebSocket)の公開ホスト名(インベントリで宣言する)"
+      livekit_rtc_address:
+        type: str
+        required: true
+        description: "映像・音声を受ける MetalLB の専用の IP(インベントリで導出する)"
+      livekit_rtc_udp_port:
+        type: int
+        description: "映像・音声の UDP のポート(1つに束ねる)"
+      livekit_rtc_tcp_port:
+        type: int
+        description: "UDP が通らないときの TCP のポート"
+      livekit_rtc_pool:
+        type: str
+        description: "映像・音声の LoadBalancer が使う MetalLB のプール(metallb_extra_pools の name)"
+      livekit_api_key:
+        type: str
+        required: true
+        description: "API の鍵の名前(vault)"
+      livekit_api_secret:
+        type: str
+        required: true
+        no_log: true
+        description: "API の鍵の秘密(vault。32文字以上)"
+      livekit_webhook_urls:
+        type: list
+        elements: str
+        description: "参加・退出を知らせる webhook の送り先の URL"
+      livekit_values:
+        type: dict
+        description: "Helm values の上書き(基本値へ再帰的に合成する。例: resources)"

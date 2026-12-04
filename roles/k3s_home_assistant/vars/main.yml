@@ -1,0 +1,16 @@
+---
+__home_assistant_url: "https://{{ home_assistant_host }}"
+__home_assistant_values:
+  env:
+    - name: TZ
+      value: "{{ home_assistant_timezone }}"
+  persistence:
+    enabled: true
+    size: "{{ home_assistant_storage_size }}"
+  # Ingress は k3s ロールが置く。チャートには、外の Ingress を通ることだけを伝え、リバースプロキシの設定を作らせる
+  ingress:
+    external: true
+  # 最初のインストールで、設定ファイルと、リバースプロキシの設定(/config/.storage/http)を置く。以降は上書きしない
+  configuration:
+    enabled: true
+    trusted_proxies: "{{ home_assistant_trusted_proxies }}"

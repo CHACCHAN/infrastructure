@@ -1,0 +1,37 @@
+# PostgreSQL の接続 URL(パスワードを含むため、Secret にだけ置く)と、チャートへ渡す values の基本値。
+---
+__comu_secret_name: comu-secrets
+__comu_db_url: >-
+  postgresql://{{ comu_db_name }}:{{ comu_db_password | urlencode | replace('/', '%2F') }}@{{ comu_db_host }}:5432/{{ comu_db_name }}
+__comu_secret_data:
+  DATABASE_URL: "{{ __comu_db_url }}"
+  OIDC_CLIENT_SECRET: "{{ comu_oidc_client_secret }}"
+  LIVEKIT_API_KEY: "{{ comu_livekit_api_key }}"
+  LIVEKIT_API_SECRET: "{{ comu_livekit_api_secret }}"
+  HOME_ASSISTANT_TOKEN: "{{ comu_home_assistant_token }}"
+  LLM_API_KEY: "{{ comu_llm_api_key }}"
+__comu_values:
+  publicOrigin: "https://{{ comu_host }}"
+  oidc:
+    issuer: "https://{{ authentik_host }}/application/o/{{ comu_oidc_client_id }}/"
+    clientId: "{{ comu_oidc_client_id }}"
+    adminGroup: "{{ comu_admin_group }}"
+  livekit:
+    url: "{{ comu_livekit_url }}"
+    publicUrl: "wss://{{ livekit_host }}"
+  homeAssistant:
+    url: "{{ comu_home_assistant_url }}"
+  llm:
+    url: "{{ comu_llm_url }}"
+    model: "{{ comu_llm_model }}"
+    effort: "{{ comu_llm_effort }}"
+  secret:
+    existingSecret: "{{ __comu_secret_name }}"
+  # 秘密の Secret が変わったら、Pod を入れ替えて読み直す(existingSecret のとき、チャートは見ない)
+  podAnnotations:
+    checksum/secret: "{{ __comu_secret_data | to_json | hash('sha256') }}"
+  # Ingress は k3s ロールが作る。NetworkPolicy はインベントリの表で宣言する
+  ingress:
+    enabled: false
+  networkPolicy:
+    enabled: false

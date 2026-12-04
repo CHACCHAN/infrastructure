@@ -1,0 +1,29 @@
+# 自作の comu(家の中の端末を、音声とカメラでつなぐアプリ)を、comu のチャートで k3s に置くロールの既定値。
+# 映像・音声は、別に入れた LiveKit(k3s_livekit)を使う。
+# 秘密情報と、公開ホスト名(comu_host・livekit_host・authentik_host)は、既定値を持たない。
+---
+# チャートのバージョン(イメージの版も同じ)
+comu_chart_version: "0.1.5"
+comu_chart_url: oci://ghcr.io/chacchan/charts/comu
+# Helm のリリース名(チャートの名前と同じにすると、Service の名前もこれになる)
+comu_release_name: comu
+comu_namespace: comu
+# 専用の PostgreSQL(k3s_postgresql が、この namespace に作る)。DB の所有者のロールは、DB と同じ名前
+comu_db_namespace: comu-db
+comu_db_host: "{{ comu_db_namespace }}-rw.{{ comu_db_namespace }}.svc.cluster.local"
+comu_db_name: comu
+# OIDC の client_id(Authentik の OIDC クライアントの slug と同じ)
+comu_oidc_client_id: comu
+# comu の管理者にする Authentik のグループ(ID トークンの groups)
+comu_admin_group: admins
+# api から見た LiveKit(クラスタ内の Service)
+comu_livekit_url: http://livekit-server.livekit.svc.cluster.local
+# api から見た Home Assistant(クラスタ内の Service。k3s_home_assistant のリリース名・namespace・ポート)
+comu_home_assistant_url: http://home-assistant.home-assistant.svc.cluster.local:8080
+# api から見た LiteLLM(クラスタ内の Service。部屋の絵の候補を作る LLM)
+comu_llm_url: http://litellm.litellm.svc.cluster.local:4000
+# LiteLLM に登録してあるモデル名と推論の強さ(low・medium・high・max など。空なら既定)
+comu_llm_model: deepseek-v4.1-flash
+comu_llm_effort: max
+# Helm values の上書き(基本値へ再帰的に合成する)
+comu_values: {}

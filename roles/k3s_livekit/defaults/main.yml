@@ -1,0 +1,21 @@
+# LiveKit(映像・音声の SFU)を公式のチャートで k3s に置くロールの既定値。
+# 合図(WebSocket)は Ingress、映像・音声は MetalLB の専用の IP(LoadBalancer)で LAN に出す。
+# 公開ホスト名(livekit_host)・専用の IP(livekit_rtc_address)・API の鍵(livekit_api_key・livekit_api_secret)は、既定値を持たない。
+---
+# チャートのバージョン
+livekit_chart_version: "1.9.0"
+livekit_chart_repo_url: https://helm.livekit.io
+# LiveKit 本体のイメージのタグ(チャートの既定の版より新しいものを使う)
+livekit_version: v1.13.11
+# Helm のリリース名(チャートの名前を含めると、Service の名前もこれになる)
+livekit_release_name: livekit-server
+livekit_namespace: livekit
+# 映像・音声のポート。UDP は1つのポートに束ね、TCP は UDP が通らないときの控え
+livekit_rtc_udp_port: 7882
+livekit_rtc_tcp_port: 7881
+# 映像・音声の LoadBalancer が使う MetalLB のプール(k3s_metallb の metallb_extra_pools)
+livekit_rtc_pool: livekit
+# 参加・退出を知らせる webhook の送り先の URL
+livekit_webhook_urls: []
+# Helm values の上書き(基本値へ再帰的に合成する)
+livekit_values: {}

@@ -8,6 +8,12 @@ __cliproxy_seed_config:
     trusted-proxies: "{{ cliproxy_trusted_proxies }}"
   access:
     api-keys: "{{ cliproxy_api_keys }}"
+  # 初回の会話でプロバイダー／アカウントへ分散し、2ターン目以降は LCP セッション固定で同じ先へ寄せる
+  routing:
+    strategy: round-robin
+    session-affinity: true
+    retry:
+      request-retry: 3
   # プラグインを使う(入れるのは、管理画面から公式ストアのもの)
   plugins:
     enabled: true

@@ -1,0 +1,68 @@
+---
+# 映像・音声は UDP で、Tunnel を通らない。LAN と VPN からだけ使う(docs/design/k3s.md)
+- name: 公開ホスト名を Cloudflare Tunnel に載せていないことを確認する
+  ansible.builtin.assert:
+    that: livekit_host not in cloudflared_hosts | default([])
+    fail_msg: "LiveKit は LAN と VPN からだけ使うため、cloudflared_hosts に {{ livekit_host }} を入れない"
+    quiet: true
+
+- name: API の鍵の形を確認する
+  ansible.builtin.assert:
+    that:
+      - livekit_api_key is match('^[A-Za-z0-9_-]+$')
+      - livekit_api_secret | length >= 32
+    fail_msg: "livekit_api_key は英数字・_・- だけ、livekit_api_secret は32文字以上にしてください"
+    quiet: true
+  no_log: true
+
+- name: LiveKit を適用する
+  ansible.builtin.include_role:
+    name: k3s
+  vars:
+    helm_release_name: "{{ livekit_release_name }}"
+    helm_chart: livekit-server
+    helm_chart_repo_url: "{{ livekit_chart_repo_url }}"
+    helm_chart_version: "{{ livekit_chart_version }}"
+    helm_namespace: "{{ livekit_namespace }}"
+    helm_values: "{{ __livekit_values | combine(livekit_values, recursive=True) }}"
+    helm_secrets:
+      - apiVersion: v1
+        kind: Secret
+        metadata:
+          name: "{{ __livekit_keys_secret }}"
+          namespace: "{{ livekit_namespace }}"
+        data:
+          keys.yaml: "{{ {livekit_api_key: livekit_api_secret} | to_nice_yaml | b64encode }}"
+    helm_manifests:
+      # 映像・音声の口。端末は ICE の候補(node_ip)に、この IP を受け取る。クライアントの IP を保つため Local にする
+      - apiVersion: v1
+        kind: Service
+        metadata:
+          name: "{{ livekit_release_name }}-rtc"
+          namespace: "{{ livekit_namespace }}"
+          annotations:
+            metallb.io/address-pool: "{{ livekit_rtc_pool }}"
+            metallb.io/loadBalancerIPs: "{{ livekit_rtc_address }}"
+        spec:
+          type: LoadBalancer
+          externalTrafficPolicy: Local
+          selector: "{{ __livekit_rtc_labels }}"
+          ports:
+            - name: rtc-udp
+              port: "{{ livekit_rtc_udp_port | int }}"
+              targetPort: rtc-udp
+              protocol: UDP
+            - name: rtc-tcp
+              port: "{{ livekit_rtc_tcp_port | int }}"
+              targetPort: rtc-tcp
+              protocol: TCP
+    helm_ingress:
+      host: "{{ livekit_host }}"
+      service_port: 80
+    helm_network_policy: true
+    # 映像・音声は、LAN の端末から LoadBalancer で直接届く(Traefik を通らない)
+    helm_network_policy_open_ports:
+      - port: "{{ livekit_rtc_udp_port | int }}"
+        protocol: UDP
+      - port: "{{ livekit_rtc_tcp_port | int }}"
+        protocol: TCP

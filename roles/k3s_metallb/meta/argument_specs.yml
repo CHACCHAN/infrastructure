@@ -26,3 +26,7 @@ argument_specs:
       metallb_pool_address:
         type: str
         description: "プールのアドレス(CIDR)"
+      metallb_extra_pools:
+        type: list
+        elements: dict
+        description: "Ingress のほかに、特定の Service だけが使うプール({name, address} のリスト)。自動では割り当てず、Service が注釈 metallb.io/address-pool で名指しする。リストから外したプールは消さない"

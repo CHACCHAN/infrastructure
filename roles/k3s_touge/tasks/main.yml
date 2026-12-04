@@ -1,0 +1,43 @@
+---
+- name: 専用の PostgreSQL を適用する
+  ansible.builtin.include_role:
+    name: k3s_postgresql
+  vars:
+    postgresql_namespace: "{{ touge_db_namespace }}"
+    postgresql_database: "{{ touge_db_name }}"
+    postgresql_password: "{{ touge_db_password }}"
+
+- name: TOUGE NOCTURNE を適用する
+  ansible.builtin.include_role:
+    name: k3s
+  vars:
+    helm_release_name: "{{ touge_release_name }}"
+    helm_chart: "{{ touge_chart_url }}"
+    helm_chart_version: "{{ touge_chart_version }}"
+    helm_namespace: "{{ touge_namespace }}"
+    # 初回起動時に initContainer が音声モデル(約 400MB)を取得するため、待ち時間を長めにする
+    helm_timeout: 15m
+    helm_values: "{{ __touge_values | combine(touge_values, recursive=True) }}"
+    helm_secrets:
+      - apiVersion: v1
+        kind: Secret
+        metadata:
+          name: "{{ __touge_secret_name }}"
+          namespace: "{{ touge_namespace }}"
+        data:
+          DB_PASSWORD: "{{ touge_db_password | b64encode }}"
+          APP_KEY: "{{ touge_app_key | b64encode }}"
+          REVERB_APP_KEY: "{{ touge_reverb_app_key | b64encode }}"
+          REVERB_APP_SECRET: "{{ touge_reverb_app_secret | b64encode }}"
+          LLM_API_URL: "{{ touge_llm_api_url | b64encode }}"
+          LLM_KEY_HEADER: "{{ 'Authorization' | b64encode }}"
+          LLM_API_KEY: "{{ ('Bearer ' ~ touge_llm_api_key) | b64encode }}"
+          AUTHENTIK_BASE_URL: "{{ ('https://' ~ authentik_host) | b64encode }}"
+          AUTHENTIK_CLIENT_ID: "{{ touge_oidc_client_id | b64encode }}"
+          AUTHENTIK_CLIENT_SECRET: "{{ touge_oidc_client_secret | b64encode }}"
+          AUTHENTIK_REDIRECT_URI: "{{ ('https://' ~ touge_host ~ '/api/auth/callback') | b64encode }}"
+    helm_ingress:
+      host: "{{ touge_host }}"
+      service_port: 80
+      tunnel: "{{ touge_host in cloudflared_hosts | default([]) }}"
+    helm_network_policy: true

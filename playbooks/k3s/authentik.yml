@@ -1,4 +1,4 @@
-# Authentik を Helm で入れ、アプリの OIDC クライアントと認証プロキシを Blueprint で宣言する。
+# Authentik を Helm で入れ、アプリの OIDC クライアント・SAML のアプリケーション・認証プロキシを Blueprint で宣言する。
 # 実行例: ansible-playbook playbooks/k3s/authentik.yml [--check --diff] 2>&1 | cat
 ---
 - name: Authentik を適用する
@@ -21,12 +21,12 @@
       nextcloud: "{{ vault_nextcloud_oidc_client_secret }}"
       litellm: "{{ vault_litellm_oidc_client_secret }}"
       hermes: "{{ vault_hermes_oidc_client_secret }}"
-      hermes-security: "{{ vault_hermes_security_oidc_client_secret }}"
-      hermes-platform: "{{ vault_hermes_platform_oidc_client_secret }}"
       opnsense: "{{ vault_opnsense_oidc_client_secret }}"
       proxmox: "{{ vault_proxmox_oidc_client_secret }}"
       gravitee-am: "{{ vault_gravitee_am_oidc_client_secret }}"
       touge: "{{ vault_touge_oidc_client_secret }}"
+      comu: "{{ vault_comu_oidc_client_secret }}"
+      home-assistant: "{{ vault_home_assistant_oidc_client_secret }}"
   vars_files:
     - "{{ playbook_dir }}/../../vault/k3s.yml"
     - "{{ playbook_dir }}/../../vault/authentik.yml"
@@ -38,5 +38,7 @@
     - "{{ playbook_dir }}/../../vault/proxmox_oidc.yml"
     - "{{ playbook_dir }}/../../vault/gravitee_am.yml"
     - "{{ playbook_dir }}/../../vault/touge.yml"
+    - "{{ playbook_dir }}/../../vault/comu.yml"
+    - "{{ playbook_dir }}/../../vault/home_assistant.yml"
   roles:
     - k3s_authentik

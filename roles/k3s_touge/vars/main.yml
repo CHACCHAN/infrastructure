@@ -1,0 +1,27 @@
+# チャートへ渡す values の基本値。DB は k3s_postgresql(CloudNativePG)、バックアップは Longhorn に任せる。
+---
+__touge_secret_name: touge-nocturne-secrets
+__touge_values:
+  realIpFrom: "{{ touge_real_ip_from }}"
+  app:
+    url: "https://{{ touge_host }}"
+  secrets:
+    existingSecret: "{{ __touge_secret_name }}"
+  # 鍵は Secret で固定するため、keys 用の PVC は置かない
+  persistence:
+    keys:
+      enabled: false
+  # 専用の PostgreSQL(k3s_postgresql)を使う
+  postgresql:
+    enabled: false
+  externalDatabase:
+    host: "{{ touge_db_host }}"
+    port: 5432
+    database: "{{ touge_db_name }}"
+    username: "{{ touge_db_name }}"
+  # バックアップは Longhorn の日次 NFS バックアップで守る
+  backup:
+    enabled: false
+  # Ingress は k3s ロールが作る
+  ingress:
+    enabled: false

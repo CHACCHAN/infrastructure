@@ -8,6 +8,8 @@ pve_vm_storage: ssd01
 # 予約済みの ID(docs/design/network.md)。VIP は 172.16.<vlan>.<ID>
 k3s_api_vip_id: 6
 k3s_ingress_vip_id: 5
+# LiveKit の映像・音声を受ける MetalLB の専用の IP
+k3s_livekit_vip_id: 7
 # ACMEのEmail
 cert_manager_acme_email: chacchan.info@gmail.com
 # 証明書の発行者
@@ -18,11 +20,6 @@ ansible_user: debian
 openwebui_host: "ai.{{ lab_domain }}"
 longhorn_host: "longhorn.{{ lab_domain }}"
 hermes_host: "hermes.{{ lab_domain }}"
-# パーソナルの Hermes Agent(開発専用機 ubuntu-dev の hermes ユーザー)の管理画面
-hermes_main_host: "hermes-main.{{ lab_domain }}"
-# hermes-security・hermes-platform の管理画面
-hermes_security_host: "hermes-security.{{ lab_domain }}"
-hermes_platform_host: "hermes-platform.{{ lab_domain }}"
 opnsense_host: "opnsense.{{ lab_domain }}"
 cliproxy_host: "cliproxy.{{ lab_domain }}"
 nextcloud_host: "nextcloud.{{ lab_domain }}"
@@ -30,6 +27,11 @@ gravitee_host: "gravitee.{{ lab_domain }}"
 gravitee_console_host: "gravitee-console.{{ lab_domain }}"
 gravitee_am_host: "gravitee-am.{{ lab_domain }}"
 truenas_host: "truenas.{{ lab_domain }}"
+truecommand_host: "truecommand.{{ lab_domain }}"
+comu_host: "comu.{{ lab_domain }}"
+livekit_host: "livekit.{{ lab_domain }}"
+home_assistant_host: "ha.{{ lab_domain }}"
+touge_host: "touge.{{ lab_domain }}"
 # クラスタ内から Traefik へ向ける公開ホスト名(Pod からの OIDC の通信などが、外の DNS に頼らないようにする)
 k3s_ingress_hosts:
   - "{{ authentik_host }}"
@@ -43,6 +45,7 @@ cloudflared_hosts:
   - "{{ openwebui_host }}"
   - "{{ nextcloud_host }}"
   - "{{ gravitee_host }}"
+  - "{{ touge_host }}"
 # OpenWebUI の緊急用の管理者(ログイン名。SSO のユーザーのメールアドレスと重ねない。パスワードは vault/openwebui.yml)
 openwebui_admin_email: "admin@{{ lab_domain }}"
 # 重いワークロード(各アプリの PostgreSQL・Open WebUI・Authentik・LiteLLM・Nextcloud Hub・Gravitee)を、heavy_workloads のノードへ寄せる。寄せるだけで、そのノードが止まればほかのノードでも動く(docs/design/hardware.md)
@@ -88,28 +91,10 @@ gravitee_am_values:
         nodeAffinity: "{{ heavy_workload_node_affinity }}"
 # Traefik でリバースプロキシする、クラスタの外の画面(Proxmox の管理 UI は k3s_lan_proxy が pve グループから導出する)
 lan_proxy_extra_services:
-  # Hermes Agent(hermes06)の管理画面。ログインは Hermes 側の OIDC(Authentik のクライアント hermes)
+  # インフラを操作する Hermes Agent(開発専用機 ubuntu-dev)の管理画面。開発専用機はインベントリに無いため、IP を直接書く。ログインは Hermes 側の OIDC(Authentik のクライアント hermes)
   - name: hermes
     host: "{{ hermes_host }}"
-    address: "{{ hostvars['hermes06'].ansible_host }}"
-    port: 9120
-    scheme: http
-  # パーソナルの Hermes Agent(開発専用機 ubuntu-dev)の管理画面。開発専用機はインベントリに無いため、IP を直接書く。ログインは hermes と同じ OIDC クライアント
-  - name: hermes-main
-    host: "{{ hermes_main_host }}"
     address: 172.16.11.1
-    port: 9120
-    scheme: http
-  # hermes-security の管理画面。ログインは Hermes 側の OIDC(Authentik のクライアント hermes-security)
-  - name: hermes-security
-    host: "{{ hermes_security_host }}"
-    address: "{{ hostvars['hermes-security'].ansible_host }}"
-    port: 9120
-    scheme: http
-  # hermes-platform の管理画面。ログインは Hermes 側の OIDC(Authentik のクライアント hermes-platform)
-  - name: hermes-platform
-    host: "{{ hermes_platform_host }}"
-    address: "{{ hostvars['hermes-platform'].ansible_host }}"
     port: 9120
     scheme: http
   # ルータ(OPNsense)の管理画面。ルータはインベントリに無いため、IP を直接書く。ログインは OPNsense 側の OIDC(Authentik のクライアント opnsense)
@@ -136,10 +121,12 @@ helm_network_policies:
   nextcloud: []
   gravitee: []
   gravitee-am: []
-  # OpenWebUI と Gravitee Gateway が、クラスタ内の Service で LiteLLM を使う
+  # OpenWebUI・Gravitee Gateway・TOUGE NOCTURNE・comu が、クラスタ内の Service で LiteLLM を使う
   litellm:
     - open-webui
     - gravitee
+    - touge
+    - comu
   # LiteLLM だけが、クラスタ内の Service で CLIProxyAPI を使う(CLIProxyAPI の API は外に出さない)
   cliproxy:
     - litellm
@@ -162,7 +149,33 @@ helm_network_policies:
   gravitee-am-db:
     - cnpg-system
     - gravitee-am
+  truecommand: []
+  # comu の api が、クラスタ内の Service で LiveKit の API を使う。LiveKit は、参加・退出を comu に知らせる(webhook)
+  livekit:
+    - comu
+  comu:
+    - livekit
+  comu-db:
+    - cnpg-system
+    - comu
+  # comu の api が、クラスタ内の Service で Home Assistant を使う(カメラ)
+  home-assistant:
+    - comu
+  touge: []
+  touge-db:
+    - cnpg-system
+    - touge
   # Tunnel のコネクタ。外向きの通信も、ロール(k3s_cloudflared)で絞る
   cloudflared: []
   # Longhorn の管理 UI の Pod だけ(Longhorn 本体は、チャートの NetworkPolicy が絞る)
   longhorn-system: []
+# Longhorn のバックアップ先(TrueNAS の NFS 共有。k3s ノードの 172.16.12.0/24 にだけ公開している)
+longhorn_backup_target: "nfs://{{ hostvars['truenas01'].ansible_host }}:/mnt/Storage/Longhorn"
+# Ingress のほかの MetalLB のプール(k3s_metallb)。LiveKit の映像・音声の LoadBalancer だけが使う
+metallb_extra_pools:
+  - name: livekit
+    address: "172.16.{{ vlan }}.{{ k3s_livekit_vip_id }}/32"
+# LiveKit の映像・音声を受ける IP と、参加・退出の知らせの送り先(comu の Service)
+livekit_rtc_address: "172.16.{{ vlan }}.{{ k3s_livekit_vip_id }}"
+livekit_webhook_urls:
+  - http://comu.comu.svc.cluster.local/api/calls/livekit/webhook

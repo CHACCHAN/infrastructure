@@ -12,3 +12,5 @@ metallb_pool_name: ingress
 metallb_traefik_tunnel_port: 8444
 # プールのアドレス
 metallb_pool_address: "172.16.{{ vlan }}.{{ k3s_ingress_vip_id }}/32"
+# Ingress のほかに、特定の Service だけが使うプール({name, address} のリスト)。自動では割り当てず、Service が注釈で名指しする
+metallb_extra_pools: []

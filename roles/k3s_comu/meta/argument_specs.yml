@@ -1,0 +1,94 @@
+---
+argument_specs:
+  main:
+    short_description: 自作の comu を comu のチャートで k3s に置き、専用の PostgreSQL を作り、LAN に公開する
+    description:
+      - 接続とリリースの適用は k3s ロール(helm_*)に、DB は k3s_postgresql に任せる。
+      - ログインは Authentik の OIDC(クライアント comu)。映像・音声は別に入れた LiveKit を使う。
+    options:
+      comu_chart_version:
+        type: str
+        description: "チャートのバージョン(イメージの版も同じ)"
+      comu_chart_url:
+        type: str
+        description: "チャートの OCI の URL"
+      comu_release_name:
+        type: str
+        description: "Helm のリリース名(Service の名前も同じ)"
+      comu_namespace:
+        type: str
+        description: "リリースの namespace(インベントリの helm_network_policies にも宣言する)"
+      comu_db_namespace:
+        type: str
+        description: "専用の PostgreSQL の namespace"
+      comu_db_host:
+        type: str
+        description: "PostgreSQL の接続先"
+      comu_db_name:
+        type: str
+        description: "DB とその所有者のロールの名前"
+      comu_db_password:
+        type: str
+        required: true
+        no_log: true
+        description: "DB の所有者のロールのパスワード(vault)"
+      comu_host:
+        type: str
+        required: true
+        description: "comu の公開ホスト名(インベントリで宣言する)"
+      livekit_host:
+        type: str
+        required: true
+        description: "LiveKit の合図の公開ホスト名(端末がつなぐ先)"
+      authentik_host:
+        type: str
+        required: true
+        description: "Authentik の公開ホスト名(OIDC の issuer)"
+      comu_oidc_client_id:
+        type: str
+        description: "OIDC の client_id(Authentik の OIDC クライアントの slug)"
+      comu_oidc_client_secret:
+        type: str
+        required: true
+        no_log: true
+        description: "OIDC クライアントのシークレット(vault)"
+      comu_admin_group:
+        type: str
+        description: "comu の管理者にする Authentik のグループ(ID トークンの groups)"
+      comu_livekit_url:
+        type: str
+        description: "api から見た LiveKit(クラスタ内の Service)"
+      comu_livekit_api_key:
+        type: str
+        required: true
+        description: "LiveKit の API の鍵の名前(vault。LiveKit と同じ)"
+      comu_livekit_api_secret:
+        type: str
+        required: true
+        no_log: true
+        description: "LiveKit の API の鍵の秘密(vault。LiveKit と同じ)"
+      comu_home_assistant_url:
+        type: str
+        description: "api から見た Home Assistant(クラスタ内の Service)"
+      comu_home_assistant_token:
+        type: str
+        required: true
+        no_log: true
+        description: "Home Assistant の長期のアクセストークン(vault/home_assistant.yml)"
+      comu_llm_url:
+        type: str
+        description: "api から見た LiteLLM(クラスタ内の Service)"
+      comu_llm_model:
+        type: str
+        description: "LiteLLM に登録してあるモデル名"
+      comu_llm_effort:
+        type: str
+        description: "推論の強さ(low・medium・high・max など。空ならモデルの既定)"
+      comu_llm_api_key:
+        type: str
+        required: true
+        no_log: true
+        description: "LiteLLM の仮想キー(vault/comu.yml)"
+      comu_values:
+        type: dict
+        description: "Helm values の上書き(基本値へ再帰的に合成する。例: resources)"

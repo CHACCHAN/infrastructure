@@ -37,7 +37,9 @@
     body: >-
       {{ __litellm_key_declaration.settings | combine(__litellm_key_entry.settings | default({})) |
          combine({'key': __litellm_key_candidate, 'key_type': 'llm_api',
-                  'key_alias': __litellm_key_declaration.settings.key_alias ~ '-' ~ __litellm_key_pending_hash[:12]}) }}
+                  'key_alias': (__litellm_key_declaration.settings.key_alias ~ '-' ~ __litellm_key_pending_hash[:12])
+                               if litellm_key_action == 'rotate'
+                               else __litellm_key_declaration.settings.key_alias}) }}
     follow_redirects: none
     unredirected_headers: [Authorization]
     validate_certs: true
@@ -62,8 +64,8 @@
       {{ __litellm_key_registry | combine({litellm_key_name: {
          'hash': __litellm_key_pending_hash, 'token': __litellm_key_candidate,
          'settings': __litellm_key_entry.settings | default({}),
-         'previous_hash': __litellm_key_active_hash, 'previous_retired': litellm_key_action != 'rotate',
-         'alias_suffix': __litellm_key_pending_hash[:12]}}) }}
+         'previous_hash': __litellm_key_active_hash, 'previous_retired': litellm_key_action != 'rotate'} |
+         combine({'alias_suffix': __litellm_key_pending_hash[:12]} if litellm_key_action == 'rotate' else {})}) }}
   no_log: true
 
 - name: 完了したキーを暗号化して保存する
