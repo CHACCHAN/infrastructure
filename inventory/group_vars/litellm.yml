@@ -40,7 +40,7 @@ litellm_managed_keys:
     settings:
       key_alias: Touge
       models:
-        - sarashina3-mini
+        - sarashina3.2-mini-thinking
         - deepseek-v4.1-flash
   - name: comu
     settings:

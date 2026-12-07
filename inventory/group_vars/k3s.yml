@@ -50,7 +50,8 @@ cloudflared_hosts:
   - "{{ touge_host }}"
 # OpenWebUI の緊急用の管理者(ログイン名。SSO のユーザーのメールアドレスと重ねない。パスワードは vault/openwebui.yml)
 openwebui_admin_email: "admin@{{ lab_domain }}"
-# 重いワークロード(各アプリの PostgreSQL・Open WebUI・Authentik・LiteLLM・Nextcloud Hub・Gravitee)を、heavy_workloads のノードへ寄せる。寄せるだけで、そのノードが止まればほかのノードでも動く(docs/design/hardware.md)
+# 重いワークロード(各アプリの PostgreSQL・Open WebUI・Authentik・LiteLLM・CLIProxyAPI・Nextcloud Hub・Gravitee)を、
+# heavy_workloads のノードへ寄せる。寄せるだけで、そのノードが止まればほかのノードでも動く(docs/design/hardware.md)
 heavy_workload_nodes: >-
   {{ groups['k3s'] | map('extract', hostvars) | selectattr('heavy_workloads', 'defined')
      | selectattr('heavy_workloads') | map(attribute='inventory_hostname') | list }}
@@ -70,6 +71,9 @@ openwebui_values:
   affinity:
     nodeAffinity: "{{ heavy_workload_node_affinity }}"
 nextcloud_values:
+  affinity:
+    nodeAffinity: "{{ heavy_workload_node_affinity }}"
+cliproxy_values:
   affinity:
     nodeAffinity: "{{ heavy_workload_node_affinity }}"
 # Gravitee APIM と AM は、Java のコンポーネント(API と Gateway)だけを寄せる。画面の Pod は軽いため寄せない

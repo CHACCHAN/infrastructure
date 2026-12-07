@@ -2,7 +2,7 @@
 # 秘密情報と、公開ホスト名(cliproxy_host)は、既定値を持たない。
 ---
 # ローカルチャート(files/chart/Chart.yaml)のバージョン
-cliproxy_chart_version: "0.2.0"
+cliproxy_chart_version: "0.3.0"
 # イメージのタグ(公式の docker-compose.yml が使うイメージ)
 cliproxy_version: "v8.1.17"
 cliproxy_image: docker.io/eceasy/cli-proxy-api
@@ -27,7 +27,7 @@ cliproxy_resources:
     memory: 256Mi
   limits:
     cpu: 2000m
-    memory: 2Gi
+    memory: 4Gi
 # Antigravity CLI (agy) を initContainer で導入する。Debian ベース(glibc + curl)の公式イメージを使う
 cliproxy_agy_enabled: true
 cliproxy_agy_installer_image: docker.io/library/buildpack-deps
