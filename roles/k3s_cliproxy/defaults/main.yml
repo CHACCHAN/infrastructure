@@ -1,8 +1,10 @@
-# CLIProxyAPI(CLI の OAuth の認証情報を、OpenAI 互換などの API として出すプロキシ)を k3s に置くロールの既定値。
+# CLIProxyAPI(CLI の OAuth の認証情報を、OpenAI 互換などの API として出すプロキシ)をローカルの Helm チャートで k3s に置くロールの既定値。
 # 秘密情報と、公開ホスト名(cliproxy_host)は、既定値を持たない。
 ---
+# ローカルチャート(files/chart/Chart.yaml)のバージョン
+cliproxy_chart_version: "0.2.0"
 # イメージのタグ(公式の docker-compose.yml が使うイメージ)
-cliproxy_version: "v8.0.71"
+cliproxy_version: "v8.1.17"
 cliproxy_image: docker.io/eceasy/cli-proxy-api
 cliproxy_release_name: cliproxy
 cliproxy_namespace: cliproxy
@@ -15,14 +17,21 @@ cliproxy_trusted_proxies:
 # 公開ホスト名のすべてのパスに掛ける、Authentik の認証プロキシのミドルウェア。API はクラスタ内の Service からだけ使う
 cliproxy_ingress_middleware: authentik-forward-auth@kubernetescrd
 cliproxy_timezone: Asia/Tokyo
-# 設定ファイル・プロバイダーの認証情報・プラグインを置くボリューム(Longhorn)の大きさ
-cliproxy_storage_size: 1Gi
-# ログと管理画面のファイルを置く作業用のディレクトリ(Pod を作り直すと消える)の上限
+# 設定ファイル・プロバイダーの認証情報・プラグイン・Antigravity CLI を置くボリューム(Longhorn)の大きさ
+cliproxy_storage_size: 2Gi
+# ログと管理画面のファイル、Antigravity CLI の一時展開先を置く作業用のディレクトリ(Pod を作り直すと消える)の上限
 cliproxy_work_size: 1Gi
 cliproxy_resources:
   requests:
-    cpu: 50m
-    memory: 128Mi
+    cpu: 100m
+    memory: 256Mi
   limits:
-    cpu: 1000m
-    memory: 512Mi
+    cpu: 2000m
+    memory: 2Gi
+# Antigravity CLI (agy) を initContainer で導入する。Debian ベース(glibc + curl)の公式イメージを使う
+cliproxy_agy_enabled: true
+cliproxy_agy_installer_image: docker.io/library/buildpack-deps
+cliproxy_agy_installer_version: bookworm-curl
+cliproxy_agy_install_url: https://antigravity.google/cli/install.sh
+# Helm values の上書き(基本値へ再帰的に合成する)
+cliproxy_values: {}

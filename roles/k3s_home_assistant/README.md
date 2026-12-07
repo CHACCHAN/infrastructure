@@ -9,13 +9,17 @@ Home Assistant を、コミュニティのチャート([pajikos/home-assistant-h
 前提:
 
 - Longhorn が入っている(状態のボリューム)。
+- MetalLB に、カメラの WebRTC のプール(`home_assistant_webrtc_pool`。インベントリの `metallb_extra_pools`)を足してある(`playbooks/k3s/metallb.yml`)。
+- OPNsense で、LAN と VPN の端末から `home_assistant_webrtc_address` の TCP・UDP `home_assistant_webrtc_port` へ通してある。
 - SSO でログインするには、Authentik の OIDC クライアント `home-assistant`(`playbooks/k3s/authentik.yml`)と、Home Assistant に入れた hass-oidc-auth(後述)が要る。
 
 ## 処理の流れ
 
-[k3s](../k3s/README.md) ロールに、チャートの values、Ingress、NetworkPolicy(同じ namespace と Traefik)を渡して適用する。チャートの Ingress は使わない。
+[k3s](../k3s/README.md) ロールに、チャートの values、Ingress、カメラの WebRTC の LoadBalancer、NetworkPolicy(同じ namespace・Traefik・comu と、WebRTC のポート)を渡して適用する。チャートの Ingress は使わない。
 
-- 最初のインストールでだけ、チャートの初期化のコンテナが、設定ファイル(`configuration.yaml`)と、リバースプロキシの設定(`/config/.storage/http`。X-Forwarded-For を信じる送信元は `home_assistant_trusted_proxies`)を置く。以降は上書きしない(状態。Home Assistant の画面で変える)。
+- カメラの映像は、同じ Pod のサイドカーの go2rtc が中継する。Home Assistant は Pod の中の go2rtc の API を使い、ブラウザやアプリは、WebRTC で `home_assistant_webrtc_address`(TCP・UDP の `home_assistant_webrtc_port`)へ直接つなぐ。カメラは、今までどおり Home Assistant の画面で足す(Home Assistant が go2rtc に登録する)。
+
+- 最初のインストールでだけ、チャートの初期化のコンテナが、設定ファイル(`configuration.yaml`。サイドカーの go2rtc を使う設定を含む)と、リバースプロキシの設定(`/config/.storage/http`。X-Forwarded-For を信じる送信元は `home_assistant_trusted_proxies`)を置く。以降は上書きしない(状態。Home Assistant の画面で変える)。
 - 適用したあと、オンボーディングの管理者がまだ無ければ、緊急用の管理者 `admin` を作る(Home Assistant は、最初に開いた人に管理者を作らせるため)。パスワードは `vault_home_assistant_admin_password`(`ansible-vault view vault/home_assistant.yml`)。
 
 ## 最初に行うこと
@@ -42,4 +46,5 @@ Home Assistant を、コミュニティのチャート([pajikos/home-assistant-h
 - 設定・統合・Marketplace で入れた拡張・履歴の DB は、Longhorn のボリューム(`home_assistant_storage_size`、既定 5Gi)の `/config` に置く(状態。Longhorn のバックアップで守る)。使用量が7割を超えたら広げる(縮められない)。
 - Pod が受ける通信は、同じ namespace・Traefik・comu に絞る(NetworkPolicy)。comu の api は、長期のアクセストークンで、クラスタ内の Service から API を使う。家の機器へは Pod から出ていく。
 - Pod はノードのネットワーク(`hostNetwork`)を使わない。mDNS などで家の機器を自動で見つける機能は、VLAN12 の外の機器には届かない。機器は IP を指定して足す。
+- Home Assistant を上げるときは、go2rtc の統合が想定する版(`RECOMMENDED_VERSION`)を確かめ、`home_assistant_go2rtc_version` を合わせる。
 - Cloudflare Tunnel には載せない(`cloudflared_hosts` に入れると、このロールが止まる)。認証プロキシも掛けない(スマホのアプリが使えなくなり、Authentik が使えないときに緊急用の `admin` へ届かないため)。

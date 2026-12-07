@@ -10,6 +10,8 @@ k3s_api_vip_id: 6
 k3s_ingress_vip_id: 5
 # LiveKit の映像・音声を受ける MetalLB の専用の IP
 k3s_livekit_vip_id: 7
+# Home Assistant のカメラの WebRTC(go2rtc)を受ける MetalLB の専用の IP
+k3s_home_assistant_webrtc_vip_id: 8
 # ACMEのEmail
 cert_manager_acme_email: chacchan.info@gmail.com
 # 証明書の発行者
@@ -171,10 +173,14 @@ helm_network_policies:
   longhorn-system: []
 # Longhorn のバックアップ先(TrueNAS の NFS 共有。k3s ノードの 172.16.12.0/24 にだけ公開している)
 longhorn_backup_target: "nfs://{{ hostvars['truenas01'].ansible_host }}:/mnt/Storage/Longhorn"
-# Ingress のほかの MetalLB のプール(k3s_metallb)。LiveKit の映像・音声の LoadBalancer だけが使う
+# Ingress のほかの MetalLB のプール(k3s_metallb)。LiveKit の映像・音声と、Home Assistant のカメラの WebRTC の LoadBalancer が使う
 metallb_extra_pools:
   - name: livekit
     address: "172.16.{{ vlan }}.{{ k3s_livekit_vip_id }}/32"
+  - name: home-assistant-webrtc
+    address: "172.16.{{ vlan }}.{{ k3s_home_assistant_webrtc_vip_id }}/32"
+# Home Assistant のカメラの WebRTC(go2rtc)を受ける IP
+home_assistant_webrtc_address: "172.16.{{ vlan }}.{{ k3s_home_assistant_webrtc_vip_id }}"
 # LiveKit の映像・音声を受ける IP と、参加・退出の知らせの送り先(comu の Service)
 livekit_rtc_address: "172.16.{{ vlan }}.{{ k3s_livekit_vip_id }}"
 livekit_webhook_urls:

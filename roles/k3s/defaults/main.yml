@@ -39,3 +39,5 @@ helm_min_ready_nodes: 0
 helm_wait: true
 # Ready を待つ時間(Go の期間の形)
 helm_timeout: 10m
+# Helm 4 の Server-Side Apply で他マネージャーが持つフィールドを上書きする(既存リソースを Helm へ取り込んだ初回移行時など、必要なときだけ -e で true にする)
+helm_force_conflicts: false

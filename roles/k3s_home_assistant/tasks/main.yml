@@ -16,10 +16,39 @@
     helm_chart_version: "{{ home_assistant_chart_version }}"
     helm_namespace: "{{ home_assistant_namespace }}"
     helm_values: "{{ __home_assistant_values | combine(home_assistant_values, recursive=True) }}"
+    helm_manifests:
+      # カメラの WebRTC の口。go2rtc は、端末に ICE の候補として、この IP を伝える。クライアントの IP を保つため Local にする
+      - apiVersion: v1
+        kind: Service
+        metadata:
+          name: "{{ home_assistant_release_name }}-webrtc"
+          namespace: "{{ home_assistant_namespace }}"
+          annotations:
+            metallb.io/address-pool: "{{ home_assistant_webrtc_pool }}"
+            metallb.io/loadBalancerIPs: "{{ home_assistant_webrtc_address }}"
+        spec:
+          type: LoadBalancer
+          externalTrafficPolicy: Local
+          selector: "{{ __home_assistant_selector_labels }}"
+          ports:
+            - name: webrtc-udp
+              port: "{{ home_assistant_webrtc_port | int }}"
+              targetPort: webrtc-udp
+              protocol: UDP
+            - name: webrtc-tcp
+              port: "{{ home_assistant_webrtc_port | int }}"
+              targetPort: webrtc-tcp
+              protocol: TCP
     helm_ingress:
       host: "{{ home_assistant_host }}"
       service_port: "{{ home_assistant_port }}"
     helm_network_policy: true
+    # カメラの WebRTC は、LAN の端末から LoadBalancer で直接届く(Traefik を通らない)
+    helm_network_policy_open_ports:
+      - port: "{{ home_assistant_webrtc_port | int }}"
+        protocol: UDP
+      - port: "{{ home_assistant_webrtc_port | int }}"
+        protocol: TCP
 
 # Home Assistant は、最初に開いた人に管理者を作らせる。ほかの人に先に作られないよう、適用したらすぐに緊急用の管理者を作る
 # 起動前は Traefik も 404 を返すため、オンボーディングの状態より先に、起動したことを確かめる

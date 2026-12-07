@@ -11,7 +11,7 @@ CLIProxyAPI(Codex・Claude Code などの CLI の OAuth の認証情報を、Ope
 - Longhorn が入っている(設定と認証情報のボリューム)。
 - 管理画面を開くには、Authentik の認証プロキシ(`playbooks/k3s/authentik.yml` の `authentik_proxy_apps` の `cliproxy`)と、グループ `admins` の所属が要る。
 
-チャートが無いため、Deployment・Service・Ingress をマニフェストで置く(Helm のリリースは作らない)。
+ロール同梱のローカル Helm チャート(`files/chart`)で PVC・Deployment・Service を管理し、Ingress と NetworkPolicy は `k3s` ロールが置く。
 
 ## 管理画面
 
@@ -34,9 +34,15 @@ Authentik が使えないときは、k3s01 に SSH で入り、`sudo k3s kubectl
 
 プラグインは CLIProxyAPI のプロセスの中で動き、プロバイダーの認証情報・管理キーに触れられる。入れる前に、作者とリポジトリを確かめる。
 
+## Antigravity CLI (`agy`)
+
+- `cliproxy_agy_enabled: true` のとき、Debian ベース(`curl` 付き)の `initContainer` が、作業ディレクトリ(`/work/agy-workdir`)を用意し、PVC 内に `/root/.local/bin/agy` が無い場合だけ公式のインストールスクリプト(`cliproxy_agy_install_url`)で `agy` を導入する。
+- `cliproxy` コンテナでは `/root/.local/bin` を `PATH` の先頭に加え、`/root/.local/bin`(バイナリ)・`/root/.gemini`(既定の設定と認証)・`/root/.agy-accounts`(`cliproxy-antigravity` の複数アカウントのホーム)・`/root/.config`(プラグインのユーザー設定と署名鍵)を Longhorn のボリュームに保持する。
+- `cliproxy-antigravity` プラグインの `workdir` には、設定ファイルやプラグインのある `/CLIProxyAPI` を避け、空の作業ディレクトリ(`/work/agy-workdir`)を指定する(`dangerously_skip_permissions` は `false` のままにする)。
+
 ## 注意
 
-- 設定ファイル・認証情報(プロバイダーの OAuth のトークン)・入れたプラグインは、Longhorn のボリューム(`cliproxy_storage_size`)に置く(状態。Longhorn のバックアップで守る)。コンテナ内のパスは、公式の `/CLIProxyAPI/config.yaml`・`/root/.cli-proxy-api`・`/CLIProxyAPI/plugins` を使う。設定は PVC 内の `config/config.yaml` を `subPath` でマウントする。
+- 設定ファイル・認証情報(プロバイダーの OAuth のトークン)・入れたプラグイン・Antigravity CLI(`agy`)は、Longhorn のボリューム(`cliproxy_storage_size`)に置く(状態。Longhorn のバックアップで守り、`helm.sh/resource-policy: keep` を付ける)。コンテナ内のパスは、公式の `/CLIProxyAPI/config.yaml`・`/root/.cli-proxy-api`・`/CLIProxyAPI/plugins`・`/root/.config`・`/root/.local/bin`・`/root/.gemini`・`/root/.agy-accounts` を使う。設定は PVC 内の `config/config.yaml` を `subPath` でマウントする。
 - 設定の初期値(`vault_cliproxy_api_keys`、`cliproxy_trusted_proxies`、`routing` の `round-robin`・`session-affinity`・`request-retry` など)は、設定ファイルが無いとき(最初の起動)だけ使われる。以降は、管理画面で変えた内容が残り、Ansible は上書きしない。vault の API キーを変えても、動いている設定には効かない(管理画面で変える)。
 - プロバイダー・アカウント間の負荷分散、会話単位のセッション固定(`session-affinity`)、リトライ、フェイルオーバーは CLIProxyAPI 側で担う。複数プロバイダーを束ねるモデルのエイリアス(`oauth-model-alias`)や予備アカウントの優先度(`priority`)は管理画面または管理 API で設定する(状態)。
 - 管理画面のファイル(`management.html`)は、CLIProxyAPI が起動後に GitHub の最新のリリースから取得する。CLIProxyAPI は取得先を最新のリリースに固定しているため、バージョンを固定できない。

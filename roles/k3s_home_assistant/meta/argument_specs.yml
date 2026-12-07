@@ -36,6 +36,22 @@ argument_specs:
         type: list
         elements: str
         description: "X-Forwarded-For を信じる送信元(CIDR)。最初のインストールでだけ設定する"
+      home_assistant_go2rtc_version:
+        type: str
+        description: "サイドカーの go2rtc のイメージの版(Home Assistant が想定する版に合わせる)"
+      home_assistant_go2rtc_api_port:
+        type: int
+        description: "go2rtc の API のポート(Pod の中の 127.0.0.1 だけで待ち受ける)"
+      home_assistant_webrtc_port:
+        type: int
+        description: "go2rtc の WebRTC のポート(TCP と UDP)"
+      home_assistant_webrtc_address:
+        type: str
+        required: true
+        description: "カメラの WebRTC を LAN に出す LoadBalancer の専用の IP(インベントリで宣言する)"
+      home_assistant_webrtc_pool:
+        type: str
+        description: "WebRTC の LoadBalancer が使う MetalLB のプール(k3s_metallb の metallb_extra_pools)"
       home_assistant_admin_user:
         type: str
         description: "緊急用の管理者のユーザー名"

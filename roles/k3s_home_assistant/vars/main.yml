@@ -1,5 +1,6 @@
 ---
 __home_assistant_url: "https://{{ home_assistant_host }}"
+__home_assistant_go2rtc_url: "http://127.0.0.1:{{ home_assistant_go2rtc_api_port }}/"
 __home_assistant_values:
   env:
     - name: TZ
@@ -14,3 +15,65 @@ __home_assistant_values:
   configuration:
     enabled: true
     trusted_proxies: "{{ home_assistant_trusted_proxies }}"
+    # チャートの既定の設定ファイル(Home Assistant 2026.8 以降の描画結果)に、サイドカーの go2rtc を使う設定を足したもの
+    templateConfig: |-
+      # Loads default set of integrations. Do not remove.
+      default_config:
+      # Load frontend themes from the themes folder
+      frontend:
+        themes: !include_dir_merge_named themes
+
+      automation: !include automations.yaml
+      script: !include scripts.yaml
+      scene: !include scenes.yaml
+
+      # カメラの映像は、同じ Pod の go2rtc を使う(WebRTC の口を、LoadBalancer の専用の IP で LAN に出すため)
+      go2rtc:
+        url: {{ __home_assistant_go2rtc_url }}
+  # Home Assistant に内蔵の go2rtc は、WebRTC の接続先に Pod の IP しか伝えられず、LAN の端末から届かない。
+  # そのため go2rtc を同じ Pod のサイドカー(常に動く initContainer)で動かし、接続先に専用の IP を伝える
+  initContainers:
+    - name: go2rtc
+      image: "docker.io/alexxit/go2rtc:{{ home_assistant_go2rtc_version }}"
+      restartPolicy: Always
+      # 最初の設定ファイルは、Home Assistant がカメラを登録するたびに go2rtc が書き込む(書けないと登録が失敗する)。消えてよい
+      args:
+        - go2rtc
+        - -config
+        - /data/go2rtc.yaml
+        - -config
+        - api.listen="127.0.0.1:{{ home_assistant_go2rtc_api_port }}"
+        - -config
+        - rtsp.listen="127.0.0.1:8554"
+        - -config
+        - srtp.listen=""
+        - -config
+        - exec.allow_paths=["ffmpeg"]
+        - -config
+        - webrtc.listen=":{{ home_assistant_webrtc_port }}"
+        - -config
+        - webrtc.candidates=["{{ home_assistant_webrtc_address }}:{{ home_assistant_webrtc_port }}"]
+        - -config
+        - webrtc.ice_servers=[]
+      ports:
+        - name: webrtc-tcp
+          containerPort: "{{ home_assistant_webrtc_port | int }}"
+          protocol: TCP
+        - name: webrtc-udp
+          containerPort: "{{ home_assistant_webrtc_port | int }}"
+          protocol: UDP
+      volumeMounts:
+        - name: go2rtc
+          mountPath: /data
+      resources:
+        requests:
+          cpu: 50m
+          memory: 64Mi
+        limits:
+          memory: 512Mi
+  additionalVolumes:
+    - name: go2rtc
+      emptyDir: {}
+__home_assistant_selector_labels:
+  app.kubernetes.io/name: home-assistant
+  app.kubernetes.io/instance: "{{ home_assistant_release_name }}"

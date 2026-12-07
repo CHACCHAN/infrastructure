@@ -3,7 +3,7 @@
 # 秘密情報と、公開ホスト名(comu_host・livekit_host・authentik_host)は、既定値を持たない。
 ---
 # チャートのバージョン(イメージの版も同じ)
-comu_chart_version: "0.1.5"
+comu_chart_version: "0.1.7"
 comu_chart_url: oci://ghcr.io/chacchan/charts/comu
 # Helm のリリース名(チャートの名前と同じにすると、Service の名前もこれになる)
 comu_release_name: comu

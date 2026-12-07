@@ -2,7 +2,7 @@
 # 秘密情報と、公開ホスト名(touge_host・authentik_host)は、既定値を持たない。
 ---
 # チャートのバージョン(イメージの版も同じ)
-touge_chart_version: "3.4.0"
+touge_chart_version: "3.4.1"
 touge_chart_url: oci://ghcr.io/chacchan/charts/touge-nocturne
 # Helm のリリース名(チャートの名前と同じにすると、Service の名前もこれになる)
 touge_release_name: touge-nocturne

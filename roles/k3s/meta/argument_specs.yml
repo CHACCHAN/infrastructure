@@ -149,3 +149,6 @@ argument_specs:
       helm_timeout:
         type: str
         description: "Ready を待つ時間(Go の期間の形。例: 10m)"
+      helm_force_conflicts:
+        type: bool
+        description: "Helm 4 の Server-Side Apply で他マネージャーとの競合を上書きする(既定は false)"

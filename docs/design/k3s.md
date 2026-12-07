@@ -16,6 +16,7 @@
 | Ingress(HTTP/HTTPS) | `172.16.12.5` | MetalLB(L2) |
 | Kubernetes API | `172.16.12.6` | kube-vip |
 | LiveKit の映像・音声 | `172.16.12.7` | MetalLB(L2。LiveKit の LoadBalancer だけが使う) |
+| Home Assistant のカメラの WebRTC | `172.16.12.8` | MetalLB(L2。Home Assistant の go2rtc の LoadBalancer だけが使う) |
 
 - k3s の `servicelb` は無効にする。Traefik は k3s 内蔵のものを使う。
 - Traefik を全ノードに置き(DaemonSet)、`externalTrafficPolicy: Local` にする。VIPを持つノードに必ず Traefik がいて、クライアントの実IPも保たれる(Authentik が、IP ごとにログインの失敗を数えるのに使う)。
@@ -34,7 +35,7 @@
 ### アプリ
 
 - PostgreSQL は k3s で運用する。CloudNativePG(オペレーターの `cloudnative-pg` と、DB 本体を作る `cluster` の2つのチャート)を使う。PostgreSQL を使うアプリ(Authentik・OpenWebUI・LiteLLM・Nextcloud Hub・Gravitee API Management・Gravitee Access Management・comu・TOUGE NOCTURNE)ごとに専用のクラスタを置き、アプリ同士で共有しない(1つのアプリの DB の障害・更新・削除を、ほかのアプリに及ぼさないため)。インスタンスは1つで、ボリュームは Longhorn(複製数2)に置く。
-- 次のアプリを、旧構成から引き継いで k3s で動かす: Authentik、PostgreSQL、OpenWebUI。LiteLLM Proxy・CLIProxyAPI・Nextcloud Hub・Gravitee API Management(APIM)・Gravitee Access Management(AM)・TrueCommand・自作の comu と TOUGE NOCTURNE(朧峠)、comu が使う LiveKit・Home Assistant を足す。CLIProxyAPI 以外は、Helm のチャートで入れる。
+- 次のアプリを、旧構成から引き継いで k3s で動かす: Authentik、PostgreSQL、OpenWebUI。LiteLLM Proxy・CLIProxyAPI・Nextcloud Hub・Gravitee API Management(APIM)・Gravitee Access Management(AM)・TrueCommand・自作の comu と TOUGE NOCTURNE(朧峠)、comu が使う LiveKit・Home Assistant を足す。すべて Helm のチャートで入れる(CLIProxyAPI は公式チャートが無いため、ロール同梱のローカルチャートを使う)。
 - 証明書は cert-manager で自動取得する。
 - リモートアクセスの VPN(WireGuard)と DDNS は、ルータ(OPNsense)が担う予定。k3s では動かさない。
 - 再現性の範囲:
@@ -107,7 +108,7 @@ kubectl・Ansible
 
 ### 決定済み
 
-- アプリは Helm の実リリース(`helm upgrade --install` に相当。`kubernetes.core.helm`)で管理する。MetalLB・Traefik の公開設定・Longhorn など、クラスタに入れるものはすべてこの経路にする。例外は、LAN内サービスへのリバースプロキシ(`k3s_lan_proxy`)と CLIProxyAPI(`k3s_cliproxy`)で、チャートが無いため、同じ `k3s` ロールからマニフェストだけを適用する。
+- アプリは Helm の実リリース(`helm upgrade --install` に相当。`kubernetes.core.helm`)で管理する。MetalLB・Traefik の公開設定・Longhorn など、クラスタに入れるものはすべてこの経路にする。例外は、LAN内サービスへのリバースプロキシ(`k3s_lan_proxy`)で、チャートが無いため、同じ `k3s` ロールからマニフェストだけを適用する。CLIProxyAPI(`k3s_cliproxy`)は公式チャートが無いため、ロール同梱のローカルチャート(`files/chart`)で管理する(オーナーの判断)。
 - チャートのバージョンは、ロールの `defaults/main.yml` にだけ書く([conventions.md](../conventions.md))。
 - 秘密情報は vault に置き、playbook がロールへ渡す。
 - kubeconfig を使わない。プロジェクトの外に機密情報を置かないため。接続先は API の VIP(`https://172.16.12.6:6443`)。
@@ -126,7 +127,7 @@ kubectl・Ansible
 
 ### 決定済み
 
-- 導入の順序: トークン → MetalLB → cert-manager → Longhorn → CloudNativePG のオペレーター → Authentik → OpenWebUI・LiteLLM・CLIProxyAPI・Nextcloud Hub → AM → AM の画面での設定 → APIM → cloudflared。TrueCommand と Home Assistant は Longhorn と Authentik のあとなら、いつ入れてもよい。TOUGE NOCTURNE は Longhorn・CloudNativePG・Authentik・LiteLLM のあとなら、いつ入れてもよい。comu は、LiveKit のあとに入れる(LiveKit は、MetalLB に LiveKit のプールを足してから入れる)。Longhorn の管理 UI と APIM のコンソールは、Authentik を入れるまで開けない(認証プロキシのミドルウェアが無いため)。
+- 導入の順序: トークン → MetalLB → cert-manager → Longhorn → CloudNativePG のオペレーター → Authentik → OpenWebUI・LiteLLM・CLIProxyAPI・Nextcloud Hub → AM → AM の画面での設定 → APIM → cloudflared。TrueCommand と Home Assistant は Longhorn と Authentik のあとなら、いつ入れてもよい(Home Assistant は、MetalLB にカメラの WebRTC のプールを足してから)。TOUGE NOCTURNE は Longhorn・CloudNativePG・Authentik・LiteLLM のあとなら、いつ入れてもよい。comu は、LiveKit のあとに入れる(LiveKit は、MetalLB に LiveKit のプールを足してから入れる)。Longhorn の管理 UI と APIM のコンソールは、Authentik を入れるまで開けない(認証プロキシのミドルウェアが無いため)。
 - namespace はアプリごとに分ける(`cert-manager`、`longhorn-system`、`cnpg-system`、`authentik`、`gravitee`、`gravitee-am`、`truecommand`、`livekit`、`comu`、`home-assistant`、`touge` など)。アプリ専用の DB(PostgreSQL)は、アプリと別の `<アプリの namespace>-db` に置く(アプリの namespace は Traefik からも受けるため、DB には届かないよう分ける)。
 - 証明書:
   - Let's Encrypt と Cloudflare の DNS-01 を使う。ドメインは `lab_domain`(`cc-chacchan.com`、`inventory/group_vars/all/domain.yml`)。ホスト名がインターネットに出ないよう、ワイルドカード1枚(`*.cc-chacchan.com`)にする。
@@ -149,7 +150,7 @@ kubectl・Ansible
   - Traefik のミドルウェア(`authentik` namespace の `forward-auth`)を、守る画面の Ingress に掛ける。ミドルウェアが無いとき、Traefik はその画面を通さない。
   - 使えるのは、グループ `admins` と `services`(Hermes Agent が自動で管理するためのグループ)のメンバーだけ。これだけは、Authentik の画面ではなく Blueprint で宣言する(`authentik_proxy_access_groups`)。守る画面の多くは自分で権限を分けられず、入れた全員がすべての操作をできる(APIM のコンソールは、利用者もログインできる)ため、結びつけを忘れても開かないようにする。グループ自体と所属は、Authentik の画面で作る。
 - アプリの Pod が受ける通信は、NetworkPolicy で絞る。通すのは、同じ namespace、Traefik、名前を挙げた namespace だけ(各アプリの PostgreSQL は、オペレーターとそのアプリ。LiteLLM は OpenWebUI・`gravitee`・`touge`・`comu`。CLIProxyAPI は LiteLLM。LiveKit は comu、comu は LiveKit、Home Assistant は comu)。対象は `authentik`・`open-webui`・`litellm`・`cliproxy`・`nextcloud`・`gravitee`・`gravitee-am`・`truecommand`・`livekit`・`comu`・`home-assistant`・`touge`・`cloudflared` と各アプリの DB(`<アプリの namespace>-db`。`gravitee-db` は `cnpg-system` と `gravitee`、`gravitee-am-db` は `cnpg-system` と `gravitee-am`)の namespace と、Longhorn の管理 UI の Pod(Longhorn 本体の API は、Longhorn のチャートが置く NetworkPolicy が、Longhorn の Pod だけに絞っている)。外向きの通信は絞らない(LLM の API、Google、Let's Encrypt などへ出るため)。クラスタの基盤(`kube-system`、MetalLB、cert-manager、CloudNativePG のオペレーター、Longhorn の本体)には掛けない。
-  - LoadBalancer で LAN に直接出すポート(LiveKit の映像・音声)は、送信元を問わず通す(`helm_network_policy_open_ports`)。Traefik を通らず、LAN の端末から直接届くため。
+  - LoadBalancer で LAN に直接出すポート(LiveKit の映像・音声、Home Assistant のカメラの WebRTC)は、送信元を問わず通す(`helm_network_policy_open_ports`)。Traefik を通らず、LAN の端末から直接届くため。
   - NetworkPolicy を置く namespace と、追加で通す namespace は、インベントリ(`inventory/group_vars/k3s.yml`)の表 `helm_network_policies` に1か所で宣言する。各アプリのロールは、自分の namespace が表に無ければ止まる(宣言を忘れて NetworkPolicy が消えないため)。
   - 送信元の IP による受け入れの制限(Traefik の許可リストなど)は、クラスタ内では設定しない。どこから届くかは、上流のルータ(OPNsense)で一律に管理する。
 - 外部への公開は Cloudflare Tunnel で行う。公開するのは Authentik・OpenWebUI・Nextcloud Hub・TOUGE NOCTURNE と、APIM のポータル・ゲートウェイおよび AM のログイン中継。APIM のコンソール・管理 API と AM の管理 UI・管理 API は LAN と VPN からだけ使い、Authentik の認証プロキシで `admins` に限る。LiteLLM・CLIProxyAPI(プロバイダーの認証情報を持ち、API が課金や利用枠につながる)と Longhorn の管理 UI・TrueCommand・comu・LiveKit・Home Assistant は公開せず、LAN と VPN から使う(CLIProxyAPI は管理画面だけ。API はクラスタ内からだけ)。
@@ -193,7 +194,8 @@ kubectl・Ansible
   - 外から使えるのは管理画面だけ。API は、クラスタ内の Service からだけ使う(LiteLLM だけが使う。LAN のクライアントは LiteLLM を経由する)。
   - 管理画面は OIDC を持たず、ログインは共有の管理キー(`vault/cliproxy.yml`)だけ。認証プロキシは、公開ホスト名のすべてのパスに掛ける。認証プロキシを通ったあとも、管理キーを求められる。
   - Authentik が使えないときは、k3s01 の上の `k3s kubectl port-forward` と SSH のポート転送で管理画面を使う(緊急用のユーザーの代わり)。
-  - 設定とプロバイダーの認証情報は、Longhorn のボリューム(1Gi、Pod は1つ)にファイルで置く。コンテナ内は公式のパス(設定 `/CLIProxyAPI/config.yaml`、認証情報 `/root/.cli-proxy-api`、プラグイン `/CLIProxyAPI/plugins`)を使う。設定は PVC 内の `config/config.yaml` を `subPath` でマウントする。設定の初期値(API キーなど)は、設定ファイルが無いときだけ Ansible が渡し、以降は管理画面で変えた内容がファイルに残る(状態)。
+  - 設定・プロバイダーの認証情報・プラグイン・Antigravity CLI(`agy`)は、Longhorn のボリューム(2Gi、Pod は1つ、`helm.sh/resource-policy: keep` で保護)にファイルで置く。コンテナ内は公式のパス(設定 `/CLIProxyAPI/config.yaml`、認証情報 `/root/.cli-proxy-api`、プラグイン `/CLIProxyAPI/plugins`、プラグインのユーザー設定と署名鍵 `/root/.config`、`agy` バイナリ `/root/.local/bin`、`agy` の設定と認証 `/root/.gemini`、`cliproxy-antigravity` の複数アカウントのホーム `/root/.agy-accounts`)を使う。設定は PVC 内の `config/config.yaml` を `subPath` でマウントする。設定の初期値(API キーなど)は、設定ファイルが無いときだけ Ansible が渡し、以降は管理画面で変えた内容がファイルに残る(状態)。
+  - Antigravity CLI(`agy`)は、公式の `cli-proxy-api` イメージに `curl` が含まれないため、Debian ベース(`glibc`・`curl` 付き)の公式イメージを使う `initContainer` で導入する(オーナーの判断)。PVC 内にバイナリが無いときだけ公式のインストールスクリプトを `curl` で実行し、一時展開先とプラグイン用の空の作業ディレクトリ(`/work/agy-workdir`)は作業用ディレクトリ(`/work`)に置く。インストールスクリプトは最新版を取得するため、バージョンを固定する規則の例外とする。複数アカウント分の `agy` 起動で一時的に負荷が上がっても誤って再起動しないよう、liveness・readiness プローブのタイムアウトと失敗許容回数、および CPU・メモリの上限に余裕を持たせる。
   - LiteLLM は、クラスタ内の Service へ直接つなぐ。プロバイダー・アカウント間の負荷分散とフェイルオーバーは CLIProxyAPI が担い、会話の初回ターンを `round-robin` で分散し、2ターン目以降は `session-affinity`(LCP キャッシュ)で同じプロバイダー・アカウントへ固定して上流のプロンプトキャッシュを効かせる。複数プロバイダーにまたがるモデルは `oauth-model-alias` で統一モデル名に束ね、予備枠は認証ファイルの `priority` を下げて後ろへ回す(設定は管理画面・API で管理する状態)。
   - プラグインは有効にする(設定の初期値)。入れるのは、管理画面から公式ストアのもの(第三者の作者のものを含む)だけで、公式以外のストア(`plugins.store-sources`)は足さない。プラグインは CLIProxyAPI のプロセスの中で動き、認証情報に触れられるため、入れるものは人が選ぶ。
   - 入れたプラグインも、同じボリュームに置く。コンテナの中に置くと、Pod を作り直すたびに消えるため。
@@ -243,6 +245,9 @@ kubectl・Ansible
 - Home Assistant を、コミュニティのチャート(`pajikos/home-assistant-helm-chart`。オーナーの判断)で、`ha.<lab_domain>` に置き、LAN と VPN からだけ使う(家の機器を操作する画面のため。オーナーの判断)。
   - 状態(設定・統合・Marketplace で入れた拡張・履歴の DB)は、Longhorn のボリューム1つ(Pod は1つ。初期の容量は 5Gi)の `/config` に置き、バックアップで守る。チャートは、設定ファイルと、X-Forwarded-For を信じる送信元(Pod のネットワーク `10.42.0.0/16` だけ。LAN の端末には名乗らせない)を、最初のインストールでだけ置く。以降は Home Assistant の画面で変える(状態)。
   - Pod はノードのネットワーク(`hostNetwork`)を使わない。mDNS などの自動の発見は、VLAN12 の外の機器に届かないため。
+  - カメラの映像は、同じ Pod のサイドカー(常に動く initContainer)の go2rtc(公式のイメージ `alexxit/go2rtc`)が中継する(オーナーの判断)。Home Assistant に内蔵の go2rtc は、WebRTC の接続先に Pod の IP しか伝えられず、LAN の端末から届かないため。WebRTC の口(TCP・UDP の 8555)は、LiveKit と同じく MetalLB の専用の IP(`172.16.12.8`)の LoadBalancer(`externalTrafficPolicy: Local`)で LAN に出し、go2rtc は端末に、この IP を接続先として伝える。go2rtc の API は Pod の中(`127.0.0.1`)だけで待ち受け、Home Assistant が使う。go2rtc の版は、Home Assistant が想定する版(go2rtc の統合の `RECOMMENDED_VERSION`)に合わせる。
+  - Home Assistant にサイドカーの go2rtc を使わせる設定(`configuration.yaml` の `go2rtc:` の `url:`)は、チャートが最初のインストールで置く設定ファイルに含める(オーナーの判断)。以降の設定ファイルは状態のまま。
+  - LAN と VPN の端末から `172.16.12.8` の TCP・UDP 8555 へ届くよう、OPNsense で通す(ルータの設定。状態)。
   - ログインは、hass-oidc-auth による Authentik の OIDC(クライアント `home-assistant`。シークレットは `vault/home_assistant.yml`。リダイレクト URI は `https://ha.<lab_domain>/auth/oidc/callback`)にする。Home Assistant の本体は OIDC を持たないため、OPNsense と同じく、Ansible は Authentik の OIDC クライアントだけを置き、hass-oidc-auth の導入(Home Assistant の Marketplace)と接続の設定は Home Assistant の画面で行う(状態。オーナーの判断。入力する値は [ロールの README](../../roles/k3s_home_assistant/README.md) に書く)。
   - 使えるのは、グループ `admins` のメンバーだけ(オーナーの判断)。Authentik の画面でアプリケーション `home-assistant` に `admins` を結びつけ(状態)、hass-oidc-auth でも、管理者とユーザーのグループを `admins` にして、ほかの人を拒む。認証プロキシは掛けない(スマホのアプリが使えなくなり、Authentik が使えないときに緊急用の `admin` へ届かないため)。
   - API は、OIDC のユーザー(`admins`)が Home Assistant の画面で発行する長期のアクセストークンで使う(状態。オーナーの判断)。Ansible は発行できない(ユーザーのログインが要る)ため、値は `vault/home_assistant.yml` に手で控える。トークンは発行したユーザーの権限を持ち、Authentik のグループから外しても失効しないため、外した人のトークンは Home Assistant の画面で消す。

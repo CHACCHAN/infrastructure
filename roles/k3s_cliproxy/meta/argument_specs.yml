@@ -1,12 +1,15 @@
 ---
 argument_specs:
   main:
-    short_description: CLIProxyAPI を k3s に置き、管理画面を Authentik の認証プロキシで守る
+    short_description: CLIProxyAPI をローカルの Helm チャートで k3s に置き、管理画面を Authentik の認証プロキシで守る
     description:
-      - チャートが無いため、Deployment・Service・Ingress をマニフェストで置く。接続と適用は k3s ロール(helm_*)に任せる。
-      - 設定ファイル・プロバイダーの認証情報・入れたプラグインは、Longhorn のボリュームに置く。
+      - ロール同梱のローカル Helm チャート(files/chart)で PVC・Deployment・Service を管理する。接続と適用は k3s ロール(helm_*)に任せる。
+      - 設定ファイル・プロバイダーの認証情報・入れたプラグイン・Antigravity CLI(agy)は、Longhorn のボリュームに置く。
       - 設定の初期値は設定ファイルが無いときだけ使われ、以降は管理画面で変えた内容が残る。
     options:
+      cliproxy_chart_version:
+        type: str
+        description: "ローカルチャート(files/chart/Chart.yaml)のバージョン"
       cliproxy_version:
         type: str
         description: "イメージのタグ"
@@ -15,7 +18,7 @@ argument_specs:
         description: "イメージ(タグを除く)"
       cliproxy_release_name:
         type: str
-        description: "Deployment・Service・Ingress の名前"
+        description: "Helm リリース・Deployment・Service・Ingress の名前"
       cliproxy_namespace:
         type: str
         description: "リソースを置く namespace"
@@ -49,10 +52,25 @@ argument_specs:
         description: "コンテナのタイムゾーン"
       cliproxy_storage_size:
         type: str
-        description: "設定ファイル・プロバイダーの認証情報・プラグインを置くボリューム(Longhorn)の大きさ"
+        description: "設定ファイル・プロバイダーの認証情報・プラグイン・Antigravity CLI を置くボリューム(Longhorn)の大きさ"
       cliproxy_work_size:
         type: str
-        description: "ログと管理画面のファイルを置く作業用のディレクトリの上限"
+        description: "ログと管理画面のファイル、Antigravity CLI の一時展開先を置く作業用のディレクトリの上限"
       cliproxy_resources:
         type: dict
         description: "コンテナの resources"
+      cliproxy_agy_enabled:
+        type: bool
+        description: "Antigravity CLI(agy)を initContainer で導入する"
+      cliproxy_agy_installer_image:
+        type: str
+        description: "Antigravity CLI の導入に使う Debian ベース(curl 付き)のイメージ(タグを除く)"
+      cliproxy_agy_installer_version:
+        type: str
+        description: "Antigravity CLI の導入用イメージのタグ"
+      cliproxy_agy_install_url:
+        type: str
+        description: "Antigravity CLI のインストールスクリプトの URL"
+      cliproxy_values:
+        type: dict
+        description: "ローカル Helm チャートの values の上書き(基本値へ再帰的に合成する)"

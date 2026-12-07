@@ -1,0 +1,6 @@
+apiVersion: v2
+name: cliproxy
+description: CLIProxyAPI を k3s で動かすローカルチャート
+type: application
+version: 0.2.0
+appVersion: "v8.1.17"

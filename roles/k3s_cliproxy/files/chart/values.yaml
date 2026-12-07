@@ -1,0 +1,63 @@
+# CLIProxyAPI ローカルチャートの既定値。実運用の値は k3s_cliproxy ロールから渡す。
+image:
+  repository: docker.io/eceasy/cli-proxy-api
+  tag: v8.1.17
+  pullPolicy: IfNotPresent
+
+port: 8317
+timezone: Asia/Tokyo
+
+storage:
+  size: 2Gi
+  keep: true
+
+work:
+  sizeLimit: 1Gi
+
+envSecretName: cliproxy-env
+seedSecretName: cliproxy-seed
+
+podAnnotations: {}
+
+# 複数アカウントの agy 実行で一時的に負荷が上がっても誤って再起動しないよう余裕を持たせる
+probes:
+  readiness:
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 3
+  liveness:
+    initialDelaySeconds: 30
+    periodSeconds: 15
+    timeoutSeconds: 5
+    failureThreshold: 6
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: 2000m
+    memory: 2Gi
+
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL
+
+# プラグインのユーザー設定・署名鍵などを PVC に保持するパス
+userConfigDir: /root/.config
+
+# Antigravity CLI (agy) の導入設定。バイナリ・設定・複数アカウントのホームは PVC に保持する。
+agy:
+  enabled: true
+  installerImage:
+    repository: docker.io/library/buildpack-deps
+    tag: bookworm-curl
+    pullPolicy: IfNotPresent
+  installUrl: https://antigravity.google/cli/install.sh
+  binDir: /root/.local/bin
+  configDir: /root/.gemini
+  accountsDir: /root/.agy-accounts
+  # プラグインの workdir に指定する空の作業ディレクトリ(/CLIProxyAPI を参照させないため)
+  workDir: /work/agy-workdir

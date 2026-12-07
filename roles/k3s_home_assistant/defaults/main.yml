@@ -1,5 +1,5 @@
 # Home Assistant を、コミュニティのチャート(pajikos/home-assistant-helm-chart)で k3s に置くロールの既定値。
-# 秘密情報と、公開ホスト名(home_assistant_host)は、既定値を持たない。
+# 秘密情報と、公開ホスト名(home_assistant_host)・カメラの WebRTC の IP(home_assistant_webrtc_address)は、既定値を持たない。
 ---
 # チャートのバージョン(Home Assistant のイメージは、チャートの appVersion の版。0.3.93 は 2026.11.3)
 home_assistant_chart_version: "0.3.93"
@@ -16,6 +16,15 @@ home_assistant_timezone: Asia/Tokyo
 # k3s の既定の cluster-cidr に合わせている。vm_k3s で cluster-cidr を変えるときは、ここも変える
 home_assistant_trusted_proxies:
   - 10.42.0.0/16
+# カメラの映像を中継する go2rtc(同じ Pod のサイドカー)のイメージの版。
+# Home Assistant が想定する版(go2rtc の統合の RECOMMENDED_VERSION)に合わせる。Home Assistant を上げるときに確かめる
+home_assistant_go2rtc_version: "1.9.15"
+# go2rtc の API(Pod の中の 127.0.0.1 だけで待ち受ける。Home Assistant が使う)
+home_assistant_go2rtc_api_port: 1984
+# go2rtc の WebRTC のポート(TCP と UDP。LoadBalancer の専用の IP で LAN に出す)
+home_assistant_webrtc_port: 8555
+# WebRTC の LoadBalancer が使う MetalLB のプール(k3s_metallb の metallb_extra_pools)
+home_assistant_webrtc_pool: home-assistant-webrtc
 # 緊急用の管理者(最初のオンボーディングで作る。パスワードは vault/home_assistant.yml)
 home_assistant_admin_user: admin
 home_assistant_admin_name: Admin

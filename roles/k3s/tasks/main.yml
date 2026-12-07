@@ -135,6 +135,7 @@
             values: "{{ helm_values }}"
             wait: "{{ helm_wait }}"
             timeout: "{{ helm_timeout }}"
+            force_conflicts: "{{ helm_force_conflicts | bool }}"
             release_state: present
           register: __helm_release
           no_log: "{{ helm_no_log }}"

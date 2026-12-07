@@ -1,0 +1,150 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "cliproxy.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  # ボリュームは1つの Pod にしか付かないため、同時に動かすのは1つだけにする
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "cliproxy.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "cliproxy.selectorLabels" . | nindent 8 }}
+      {{- with .Values.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      initContainers:
+        # 設定ファイルが無いとき(最初の起動)だけ、初期値を置く。CLIProxyAPI は設定ファイルが無いと起動しない
+        - name: seed
+          image: {{ .Values.image.repository }}:{{ .Values.image.tag }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command:
+            - sh
+            - -c
+            - test -f /config/config.yaml || install -m 600 /seed/config.yaml /config/config.yaml
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          volumeMounts:
+            - name: data
+              mountPath: /config
+              subPath: config
+            - name: seed
+              mountPath: /seed
+              readOnly: true
+        {{- if .Values.agy.enabled }}
+        # Antigravity CLI (agy) 用の作業ディレクトリを用意し、未導入のときだけ Debian ベースのイメージで導入する
+        - name: install-agy
+          image: {{ .Values.agy.installerImage.repository }}:{{ .Values.agy.installerImage.tag }}
+          imagePullPolicy: {{ .Values.agy.installerImage.pullPolicy }}
+          env:
+            - name: AGY_INSTALL_URL
+              value: {{ .Values.agy.installUrl | quote }}
+            - name: AGY_WORK_DIR
+              value: {{ .Values.agy.workDir | quote }}
+          command:
+            - sh
+            - -c
+            - |
+              set -eu
+              mkdir -p "$AGY_WORK_DIR"
+              if [ -x /agy-bin/agy ]; then
+                exit 0
+              fi
+              export HOME=/work/agy-install
+              mkdir -p "$HOME"
+              curl -fsSL "$AGY_INSTALL_URL" | bash -s -- --dir /agy-bin
+              rm -rf "$HOME"
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          volumeMounts:
+            - name: data
+              mountPath: /agy-bin
+              subPath: bin
+            - name: work
+              mountPath: /work
+        {{- end }}
+      containers:
+        - name: cliproxy
+          image: {{ .Values.image.repository }}:{{ .Values.image.tag }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          envFrom:
+            - secretRef:
+                name: {{ .Values.envSecretName }}
+          env:
+            - name: TZ
+              value: {{ .Values.timezone | quote }}
+            # ログと管理画面のファイルを置く作業用のディレクトリ
+            - name: WRITABLE_PATH
+              value: /work
+            {{- if .Values.agy.enabled }}
+            - name: PATH
+              value: "{{ .Values.agy.binDir }}:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+            {{- end }}
+          ports:
+            - name: http
+              containerPort: {{ int .Values.port }}
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: {{ .Values.probes.readiness.periodSeconds }}
+            timeoutSeconds: {{ .Values.probes.readiness.timeoutSeconds }}
+            failureThreshold: {{ .Values.probes.readiness.failureThreshold }}
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: {{ .Values.probes.liveness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.probes.liveness.periodSeconds }}
+            timeoutSeconds: {{ .Values.probes.liveness.timeoutSeconds }}
+            failureThreshold: {{ .Values.probes.liveness.failureThreshold }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          volumeMounts:
+            - name: data
+              mountPath: /CLIProxyAPI/config.yaml
+              subPath: config/config.yaml
+            # 認証情報の既定の置き場(auth-dir の既定の ~/.cli-proxy-api)
+            - name: data
+              mountPath: /root/.cli-proxy-api
+              subPath: auths
+            # プラグインの既定の置き場(plugins.dir の既定の plugins。作業ディレクトリからの相対)
+            - name: data
+              mountPath: /CLIProxyAPI/plugins
+              subPath: plugins
+            # プラグインのユーザー設定・署名鍵などの置き場
+            - name: data
+              mountPath: {{ .Values.userConfigDir }}
+              subPath: config-home
+            {{- if .Values.agy.enabled }}
+            - name: data
+              mountPath: {{ .Values.agy.binDir }}
+              subPath: bin
+            - name: data
+              mountPath: {{ .Values.agy.configDir }}
+              subPath: gemini
+            - name: data
+              mountPath: {{ .Values.agy.accountsDir }}
+              subPath: agy-accounts
+            {{- end }}
+            - name: work
+              mountPath: /work
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ include "cliproxy.fullname" . }}-data
+        - name: seed
+          secret:
+            secretName: {{ .Values.seedSecretName }}
+        - name: work
+          emptyDir:
+            sizeLimit: {{ .Values.work.sizeLimit }}
