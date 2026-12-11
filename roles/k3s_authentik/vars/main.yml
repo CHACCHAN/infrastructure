@@ -31,6 +31,22 @@ __authentik_values:
   authentik:
     existingSecret:
       secretName: authentik-config
+  server:
+    resources:
+      requests:
+        cpu: 100m
+        memory: 512Mi
+      limits:
+        cpu: 1000m
+        memory: 1Gi
+  worker:
+    resources:
+      requests:
+        cpu: 100m
+        memory: 384Mi
+      limits:
+        cpu: 1000m
+        memory: 1Gi
   blueprints:
     configMaps:
       - authentik-blueprints

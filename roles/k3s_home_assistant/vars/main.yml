@@ -5,6 +5,13 @@ __home_assistant_values:
   env:
     - name: TZ
       value: "{{ home_assistant_timezone }}"
+  resources:
+    requests:
+      cpu: 100m
+      memory: 768Mi
+    limits:
+      cpu: 1000m
+      memory: 1536Mi
   persistence:
     enabled: true
     size: "{{ home_assistant_storage_size }}"

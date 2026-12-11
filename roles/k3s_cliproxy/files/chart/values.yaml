@@ -35,10 +35,10 @@ probes:
 resources:
   requests:
     cpu: 100m
-    memory: 256Mi
+    memory: 3Gi
   limits:
     cpu: 2000m
-    memory: 4Gi
+    memory: 8Gi
 
 securityContext:
   allowPrivilegeEscalation: false

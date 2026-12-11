@@ -35,6 +35,13 @@ __litellm_secrets: >-
 __litellm_values:
   image:
     pullPolicy: IfNotPresent
+  resources:
+    requests:
+      cpu: 100m
+      memory: 1Gi
+    limits:
+      cpu: 2000m
+      memory: 2Gi
   masterkeySecretName: litellm-masterkey
   masterkeySecretKey: masterkey
   volumes:

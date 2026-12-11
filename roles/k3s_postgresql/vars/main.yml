@@ -24,6 +24,13 @@ __postgresql_values:
     enablePDB: "{{ postgresql_instances | int > 1 }}"
     storage:
       size: "{{ postgresql_storage_size }}"
+    resources:
+      requests:
+        cpu: 50m
+        memory: 256Mi
+      limits:
+        cpu: 1000m
+        memory: 1Gi
     # 最初の DB は、所有者のロールと一緒に初期化で作る(既定の app の DB とロールを作らない)
     initdb:
       database: "{{ postgresql_database }}"

@@ -5,11 +5,8 @@
     "image": "mcr.microsoft.com/devcontainers/base:trixie",
     "features": {
         "ghcr.io/chacchan/devcontainer-features/my-assets:latest": {},
-        "ghcr.io/devcontainers/features/python:1": {
-            "version": "3.12"
-        },
         "ghcr.io/devcontainers-extra/features/apt-packages:1": {
-            "packages": "openssh-client,rsync,jq,less"
+            "packages": "openssh-client,rsync,jq,less,pipx"
         },
         "ghcr.io/devcontainers-extra/features/ansible:2": {
             "injections": "proxmoxer requests kubernetes ansible-lint"
