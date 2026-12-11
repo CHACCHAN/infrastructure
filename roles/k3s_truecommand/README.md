@@ -9,7 +9,7 @@ TrueCommand(TrueNAS をまとめて管理する画面)を、TrueCharts のチャ
 前提:
 
 - Longhorn が入っている(状態のボリューム)。
-- SAML でログインするには、Authentik の SAML のアプリケーション `truecommand`(`playbooks/k3s/authentik.yml` の `authentik_saml_apps`)と、グループ `admins` か `services` の所属が要る。
+- SAML でログインするには、Authentik の SAML のアプリケーション `truecommand`(`playbooks/k3s/authentik.yml` の `authentik_saml_apps`)と、グループ `admins` の所属が要る。
 
 ## 最初に行うこと
 
@@ -22,7 +22,7 @@ TrueCommand は、最初に画面を開いた人に管理者を作らせる。�
 
 ## ログイン
 
-- 普段は、TrueCommand のログイン画面から SAML で Authentik にログインする。使えるのは、Authentik のグループ `admins` と `services` のメンバーだけ(TrueCommand の SAML はグループに対応しないため、Authentik が絞る)。
+- 普段は、TrueCommand のログイン画面から SAML で Authentik にログインする。使えるのは、Authentik のグループ `admins` のメンバーだけ(TrueCommand の SAML はグループに対応しないため、Authentik が絞る)。
 - SAML で初めてログインしたユーザーは、TrueCommand のユーザーになる。TrueCommand の中の権限(管理者にするか、どの TrueNAS を見せるか)は、緊急用の `admin` が TrueCommand の画面で付ける(状態)。
 - Authentik の属性は `unique_name`(ユーザー名)・`display_name`(表示名)・`email`(メールアドレス)。NameID は persistent。
 - Authentik が使えないときは、同じログイン画面から緊急用の `admin` でログインする。公開は LAN と VPN だけなので、パスワードのログインは外からは届かない。

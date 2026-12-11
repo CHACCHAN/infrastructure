@@ -1,0 +1,30 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "OPNsense 状態確認",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/core/firmware/info": {
+      "get": {
+        "operationId": "firmware_info",
+        "description": "OPNsense のファームウェア情報を確認する。",
+        "responses": {"200": {"description": "ファームウェア情報"}}
+      }
+    },
+    "/api/diagnostics/interface/get_interface_statistics": {
+      "get": {
+        "operationId": "interface_statistics",
+        "description": "OPNsense のインターフェースの通信統計を確認する。",
+        "responses": {"200": {"description": "インターフェースの通信統計"}}
+      }
+    },
+    "/api/diagnostics/firewall/stats": {
+      "get": {
+        "operationId": "firewall_statistics",
+        "description": "OPNsense のファイアウォールの統計を確認する。",
+        "responses": {"200": {"description": "ファイアウォールの統計"}}
+      }
+    }
+  }
+}

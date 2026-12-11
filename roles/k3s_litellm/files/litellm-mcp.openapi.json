@@ -1,0 +1,180 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "LiteLLM 管理",
+    "version": "1.0.0"
+  },
+  "components": {
+    "parameters": {
+      "server_id": {
+        "name": "server_id",
+        "in": "path",
+        "required": true,
+        "description": "MCP サーバーの ID(UUID)。mcp_server_list で確認できる。",
+        "schema": {"type": "string"}
+      }
+    }
+  },
+  "paths": {
+    "/v1/mcp/server": {
+      "get": {
+        "operationId": "mcp_server_list",
+        "description": "登録済みの MCP サーバーの一覧(ID・名前・URL・接続方式・状態)を取得する。",
+        "responses": {"200": {"description": "MCP サーバーの一覧"}}
+      },
+      "post": {
+        "operationId": "mcp_server_create",
+        "description": "MCP サーバーを追加する。外部の MCP サーバーは url と transport(http か sse)を指定する。spec_path の OpenAPI 定義は LiteLLM の Pod の中のファイルを指すため、Ansible で置いたものだけを使える。追加したサーバーは、key_mcp_permission_update で仮想キーに許可するまで、どのキーからも使えない。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "server_name": {"type": "string", "description": "サーバー名。操作名の接頭辞になる(英小文字・数字・ハイフン)。"},
+                  "alias": {"type": "string", "description": "別名。通常は server_name と同じ。"},
+                  "description": {"type": "string", "description": "サーバーの説明。"},
+                  "url": {"type": "string", "description": "MCP サーバー、または OpenAPI 定義の API の基底 URL。"},
+                  "transport": {"type": "string", "enum": ["http", "sse"], "description": "接続方式。"},
+                  "spec_path": {"type": "string", "description": "OpenAPI 定義のパス(Pod の中)。"},
+                  "auth_type": {"type": "string", "enum": ["none", "api_key", "bearer_token", "basic", "authorization"], "description": "接続先への認証の方式。"},
+                  "credentials": {"type": "object", "description": "auth_type の認証情報(例: {\"auth_value\": \"...\"})。"},
+                  "static_headers": {"type": "object", "additionalProperties": {"type": "string"}, "description": "毎回送る固定のヘッダー。"},
+                  "mcp_info": {"type": "object", "description": "表示用の情報(logo_url など)。"}
+                },
+                "required": ["server_name", "url", "transport"]
+              }
+            }
+          }
+        },
+        "responses": {"200": {"description": "追加したサーバー"}}
+      },
+      "put": {
+        "operationId": "mcp_server_update",
+        "description": "MCP サーバーの設定を変える。送った項目だけが変わる。server_id に加えて、変えない場合も url と transport を必ず送る(transport を省くと sse に変わる)。spec_path のサーバーは、OpenAPI 定義を読み直すためにも使う。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "server_id": {"type": "string", "description": "変えるサーバーの ID。"},
+                  "url": {"type": "string", "description": "基底 URL(変えない場合も現在の値を送る)。"},
+                  "transport": {"type": "string", "enum": ["http", "sse"], "description": "接続方式(変えない場合も現在の値を送る)。"},
+                  "description": {"type": "string"},
+                  "spec_path": {"type": "string"},
+                  "auth_type": {"type": "string", "enum": ["none", "api_key", "bearer_token", "basic", "authorization"]},
+                  "credentials": {"type": "object"},
+                  "static_headers": {"type": "object", "additionalProperties": {"type": "string"}},
+                  "mcp_info": {"type": "object", "description": "表示用の情報。送ると丸ごと置き換わる。"}
+                },
+                "required": ["server_id", "url", "transport"]
+              }
+            }
+          }
+        },
+        "responses": {"200": {"description": "変えたサーバー"}}
+      }
+    },
+    "/v1/mcp/server/health": {
+      "get": {
+        "operationId": "mcp_server_health",
+        "description": "MCP サーバーの接続状態を確認する。OpenAPI 定義から作ったサーバーは確認されず unknown になる(mcp_server_tools で操作の一覧が取れれば使える)。",
+        "parameters": [
+          {
+            "name": "server_ids",
+            "in": "query",
+            "required": false,
+            "description": "確認するサーバーの ID。省くとすべて。",
+            "schema": {"type": "array", "items": {"type": "string"}}
+          }
+        ],
+        "responses": {"200": {"description": "サーバーごとの状態"}}
+      }
+    },
+    "/v1/mcp/server/{server_id}": {
+      "get": {
+        "operationId": "mcp_server_info",
+        "description": "MCP サーバー1つの設定を取得する。",
+        "parameters": [{"$ref": "#/components/parameters/server_id"}],
+        "responses": {"200": {"description": "サーバーの設定"}}
+      },
+      "delete": {
+        "operationId": "mcp_server_delete",
+        "description": "MCP サーバーを削除する。登録した認証情報も消え、元に戻せない。消す前に mcp_server_info で設定を確認する。",
+        "parameters": [{"$ref": "#/components/parameters/server_id"}],
+        "responses": {"200": {"description": "削除の結果"}}
+      }
+    },
+    "/mcp-rest/tools/list": {
+      "get": {
+        "operationId": "mcp_server_tools",
+        "description": "MCP サーバー1つの操作の一覧を取得する。",
+        "parameters": [
+          {
+            "name": "server_id",
+            "in": "query",
+            "required": true,
+            "description": "MCP サーバーの ID。",
+            "schema": {"type": "string"}
+          }
+        ],
+        "responses": {"200": {"description": "操作の一覧"}}
+      }
+    },
+    "/key/list": {
+      "get": {
+        "operationId": "key_list",
+        "description": "仮想キーの一覧を取得する。return_full_object を true にすると、別名(key_alias)とハッシュ(token)を含む詳細が返る。",
+        "parameters": [
+          {"name": "key_alias", "in": "query", "required": false, "description": "別名で絞り込む(HermesAgent など)。", "schema": {"type": "string"}},
+          {"name": "return_full_object", "in": "query", "required": false, "description": "詳細を返すか。", "schema": {"type": "boolean"}},
+          {"name": "page", "in": "query", "required": false, "schema": {"type": "integer", "minimum": 1}},
+          {"name": "size", "in": "query", "required": false, "description": "1ページの件数(最大100)。", "schema": {"type": "integer", "minimum": 1, "maximum": 100}}
+        ],
+        "responses": {"200": {"description": "仮想キーの一覧"}}
+      }
+    },
+    "/key/info": {
+      "get": {
+        "operationId": "key_info",
+        "description": "仮想キー1つの設定(許可モデル・予算・MCP の許可 object_permission)を取得する。",
+        "parameters": [
+          {"name": "key", "in": "query", "required": true, "description": "キーのハッシュ(key_list の token)。", "schema": {"type": "string"}}
+        ],
+        "responses": {"200": {"description": "仮想キーの設定"}}
+      }
+    },
+    "/key/update": {
+      "post": {
+        "operationId": "key_mcp_permission_update",
+        "description": "仮想キーが使える MCP サーバーと操作を変える。object_permission の項目ごとに上書きされ、送らなかった項目は残る。mcp_servers は一覧が丸ごと置き換わるため、key_info で現在の値を確認し、残すサーバーも含めて送る。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "key": {"type": "string", "description": "キーのハッシュ(key_list の token)。"},
+                  "object_permission": {
+                    "type": "object",
+                    "properties": {
+                      "mcp_servers": {"type": "array", "items": {"type": "string"}, "description": "使える MCP サーバーの ID の一覧。"},
+                      "mcp_access_groups": {"type": "array", "items": {"type": "string"}, "description": "使える MCP のアクセスグループ。"},
+                      "mcp_tool_permissions": {"type": "object", "additionalProperties": {"type": "array", "items": {"type": "string"}}, "description": "サーバーの ID ごとに、使える操作の名前を絞る。書かないサーバーは全部の操作を使える。"}
+                    }
+                  }
+                },
+                "required": ["key", "object_permission"]
+              }
+            }
+          }
+        },
+        "responses": {"200": {"description": "変えたキー"}}
+      }
+    }
+  }
+}

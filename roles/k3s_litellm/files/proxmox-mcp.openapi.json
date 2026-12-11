@@ -1,0 +1,106 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Proxmox VE 状態確認",
+    "version": "1.0.0"
+  },
+  "components": {
+    "parameters": {
+      "node": {
+        "name": "node",
+        "in": "path",
+        "required": true,
+        "description": "ノード名(pve01 など)。nodes で一覧を確認できる。",
+        "schema": {"type": "string"}
+      },
+      "vmid": {
+        "name": "vmid",
+        "in": "path",
+        "required": true,
+        "description": "VM の ID(VMID)。",
+        "schema": {"type": "integer"}
+      }
+    }
+  },
+  "paths": {
+    "/api2/json/version": {
+      "get": {
+        "operationId": "version",
+        "description": "Proxmox VE のバージョンを確認する。",
+        "responses": {"200": {"description": "バージョン"}}
+      }
+    },
+    "/api2/json/cluster/status": {
+      "get": {
+        "operationId": "cluster_status",
+        "description": "クラスタとノードの参加・定足数(quorum)の状態を確認する。",
+        "responses": {"200": {"description": "クラスタの状態"}}
+      }
+    },
+    "/api2/json/cluster/resources": {
+      "get": {
+        "operationId": "cluster_resources",
+        "description": "クラスタ全体の VM・ストレージ・ノードの一覧と、CPU・メモリ・ディスクの使用量を確認する。",
+        "parameters": [
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "description": "絞り込む種類。省略するとすべて。",
+            "schema": {"type": "string", "enum": ["vm", "storage", "node", "sdn"]}
+          }
+        ],
+        "responses": {"200": {"description": "リソースの一覧"}}
+      }
+    },
+    "/api2/json/cluster/tasks": {
+      "get": {
+        "operationId": "cluster_tasks",
+        "description": "クラスタの最近のタスク(VM の起動・停止・バックアップなど)と結果を確認する。",
+        "responses": {"200": {"description": "最近のタスク"}}
+      }
+    },
+    "/api2/json/nodes": {
+      "get": {
+        "operationId": "nodes",
+        "description": "ノードの一覧と、それぞれの稼働状態・使用量を確認する。",
+        "responses": {"200": {"description": "ノードの一覧"}}
+      }
+    },
+    "/api2/json/nodes/{node}/status": {
+      "get": {
+        "operationId": "node_status",
+        "description": "ノードの CPU・メモリ・稼働時間・カーネルなどの状態を確認する。",
+        "parameters": [{"$ref": "#/components/parameters/node"}],
+        "responses": {"200": {"description": "ノードの状態"}}
+      }
+    },
+    "/api2/json/nodes/{node}/qemu": {
+      "get": {
+        "operationId": "node_vms",
+        "description": "ノードの上の VM の一覧と、それぞれの状態・使用量を確認する。",
+        "parameters": [{"$ref": "#/components/parameters/node"}],
+        "responses": {"200": {"description": "VM の一覧"}}
+      }
+    },
+    "/api2/json/nodes/{node}/qemu/{vmid}/status/current": {
+      "get": {
+        "operationId": "vm_status",
+        "description": "VM の現在の状態(稼働・停止、CPU・メモリ・ディスク・ネットワークの使用量)を確認する。",
+        "parameters": [
+          {"$ref": "#/components/parameters/node"},
+          {"$ref": "#/components/parameters/vmid"}
+        ],
+        "responses": {"200": {"description": "VM の状態"}}
+      }
+    },
+    "/api2/json/nodes/{node}/storage": {
+      "get": {
+        "operationId": "node_storage",
+        "description": "ノードから使えるストレージの一覧と、容量・使用量を確認する。",
+        "parameters": [{"$ref": "#/components/parameters/node"}],
+        "responses": {"200": {"description": "ストレージの一覧"}}
+      }
+    }
+  }
+}

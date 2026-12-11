@@ -14,7 +14,7 @@
 - `keys.yml`: 発行済みキーのハッシュ・保存できた秘密・非公開の設定・処理中の操作。公開設定は inventory に置く。
 - `clients.yml`: 発行時に保管できたサービス用キー本体。管理台帳のハッシュと区別する。発行・配布方法を決めるまでは作らない。
 
-サービス固有の用途は、内容が分かる名前にする。k3s の `api.yml`・`cluster.yml`、Cloudflare の `dns.yml`、Authentik の `google.yml`、Nextcloud の `hermes.yml` はその例外で、以下の表を対応表とする。
+サービス固有の用途は、内容が分かる名前にする。k3s の `api.yml`・`cluster.yml`、Cloudflare の `dns.yml`、Authentik の `google.yml`、Nextcloud の `api.yml` はその例外で、以下の表を対応表とする。
 
 ### 移動先の対応
 
@@ -31,7 +31,7 @@
 | `vault/litellm_keys.yml` | `vault/litellm/keys.yml` | 通常のキー設定適用と、確認値を要求するキー操作 |
 | `vault/cliproxy.yml` | `vault/cliproxy/service.yml` | 管理認証と API キー初期値。稼働中の設定を初期値で上書きしない |
 | `vault/nextcloud.yml` | `vault/nextcloud/service.yml` と `vault/nextcloud/oidc.yml` | Authentik は OIDC だけを読む |
-| `vault/nextcloud_hermes.yml` | `vault/nextcloud/hermes.yml` | Hermes 専用ユーザーの認証とアプリパスワード |
+| `vault/nextcloud_api.yml` | `vault/nextcloud/api.yml` | LiteLLM の MCP が使う `API` のアプリパスワード |
 | `vault/gravitee.yml` | `vault/gravitee/service.yml` と `vault/gravitee/oidc.yml` | AM の OIDC クライアントとの共有値を分ける |
 | `vault/gravitee_am.yml` | `vault/gravitee_am/service.yml` と `vault/gravitee_am/oidc.yml` | Authentik は OIDC だけを読む |
 | `vault/hermes.yml` | `vault/hermes/oidc.yml` | Authentik の playbook |

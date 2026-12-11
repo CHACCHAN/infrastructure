@@ -18,6 +18,28 @@
     helm_timeout: 15m
     helm_values: "{{ __litellm_values | combine(litellm_values, recursive=True) }}"
     helm_secrets: "{{ __litellm_secrets }}"
+    helm_manifests:
+      - apiVersion: v1
+        kind: ConfigMap
+        metadata:
+          name: litellm-opnsense-mcp
+          namespace: "{{ litellm_namespace }}"
+        data:
+          openapi.json: "{{ lookup('ansible.builtin.file', 'opnsense-mcp.openapi.json') | from_json | to_nice_json }}"
+      - apiVersion: v1
+        kind: ConfigMap
+        metadata:
+          name: litellm-proxmox-mcp
+          namespace: "{{ litellm_namespace }}"
+        data:
+          openapi.json: "{{ lookup('ansible.builtin.file', 'proxmox-mcp.openapi.json') | from_json | to_nice_json }}"
+      - apiVersion: v1
+        kind: ConfigMap
+        metadata:
+          name: litellm-litellm-mcp
+          namespace: "{{ litellm_namespace }}"
+        data:
+          openapi.json: "{{ lookup('ansible.builtin.file', 'litellm-mcp.openapi.json') | from_json | to_nice_json }}"
     helm_ingress:
       host: "{{ litellm_host }}"
       service_name: litellm

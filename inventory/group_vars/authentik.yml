@@ -67,16 +67,10 @@ authentik_saml_apps:
     audience: truecommand-saml
     access_groups:
       - admins
-      - services
     attributes:
       unique_name: username
       display_name: name
       email: email
-
-# 認証プロキシで守る画面を使えるグループ。services は Hermes Agent(HermesAgent)が自動で管理するためのグループ
-authentik_proxy_access_groups:
-  - admins
-  - services
 
 authentik_proxy_apps:
   - name: Longhorn

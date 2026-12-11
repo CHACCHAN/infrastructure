@@ -37,6 +37,30 @@ __litellm_values:
     pullPolicy: IfNotPresent
   masterkeySecretName: litellm-masterkey
   masterkeySecretKey: masterkey
+  volumes:
+    - name: opnsense-mcp
+      configMap:
+        name: litellm-opnsense-mcp
+        # k3s ロールは Helm の待機後に ConfigMap を適用する。
+        optional: true
+    - name: proxmox-mcp
+      configMap:
+        name: litellm-proxmox-mcp
+        optional: true
+    - name: litellm-mcp
+      configMap:
+        name: litellm-litellm-mcp
+        optional: true
+  volumeMounts:
+    - name: opnsense-mcp
+      mountPath: /app/opnsense-mcp
+      readOnly: true
+    - name: proxmox-mcp
+      mountPath: /app/proxmox-mcp
+      readOnly: true
+    - name: litellm-mcp
+      mountPath: /app/litellm-mcp
+      readOnly: true
   environmentSecrets: "{{ ['litellm-salt', 'litellm-oidc', 'litellm-ui'] + (['litellm-provider-keys'] if litellm_provider_keys | length > 0 else []) }}"
   # Authentik の OIDC でログインする。グループ(groups クレーム)が litellm_admin_groups のどれかのユーザーを、管理者にする
   envVars:

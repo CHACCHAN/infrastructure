@@ -10,7 +10,7 @@ Hermes Agent と、このリポジトリとの境界。ネットワークは [ne
 - Ansible が持つのは、Hermes の認証の定義と存在の定義だけ([k3s.md](k3s.md) の「再現性の範囲」)。
   - 認証の定義: Authentik の OIDC クライアント `hermes`(`inventory/group_vars/authentik.yml`。シークレットは `vault/hermes.yml` で決め、Hermes 側の設定にも同じ値を入れる)。
   - 存在の定義: 管理画面の入口 `hermes.<lab_domain>`(開発専用機の9120番。k3s の Traefik の `k3s_lan_proxy`。Cloudflare Tunnel には載せない)。開発専用機はインベントリに無いため、`lan_proxy_extra_services` に IP を直接書く。
-  - 秘密の控え: Hermes が使う Authentik のユーザーのパスワード・TOTP の種、Nextcloud のアプリパスワード(`vault/nextcloud_hermes.yml`。どの playbook も読まない)。
+  - 秘密の控え: LiteLLM が Nextcloud・OPNsense・Proxmox へ接続する `API` の資格情報(`vault/nextcloud_api.yml`・`vault/opnsense_api.yml`・`vault/proxmox_api.yml`。どの playbook も読まない)。
 - 開発専用機の OS、Hermes の導入・本体・版、モデル、チャネル、常駐、スキル、メモリ、管理画面の設定は、Ansible では管理しない(Hermes と開発専用機の側の状態)。
 - 組織同士の関係(やり取りの方式、互いをどこまで信用するか、相互の監視)は、Hermes が自分で設計する。Ansible と、このリポジトリの設計では決めない。
 
@@ -24,16 +24,17 @@ Hermes Agent と、このリポジトリとの境界。ネットワークは [ne
 
 - インフラを操作させる Hermes には、このリポジトリの複製と vault のパスワードを置く(オーナーの決定。Proxmox・OPNsense・k3s も Hermes に管理させるため)。開発専用機は、ラボの秘密情報をすべて読めるものとして扱う。
 
-### Authentik・Nextcloud との接続
+### LiteLLM の MCP を通した接続
 
-- Hermes Agent は、Authentik のユーザー `HermesAgent` で、MCP for Cloud(Nextcloud のアプリ `mcp`)から Nextcloud を操作する。ほかの人と同じく Authentik の SSO(`user_oidc`)で作る Nextcloud のユーザーにし、Nextcloud のローカルのユーザーは置かない(ほかのアプリへ OIDC で広げるときも、アカウントを Authentik の1か所で管理するため)。Nextcloud のユーザー ID は `user_oidc` が作るハッシュになる。ユーザーとグループの所属は Authentik の画面で設定する(状態)。
-- `HermesAgent` は Authentik のグループ `services` にだけ入れ、`admins` には入れない(`admins` は Authentik の superuser で、認証プロキシで守る画面と各アプリの管理者の権限を持つため)。`services` は Hermes Agent が自動で管理するためのグループで、認証プロキシで守る画面(`authentik_proxy_access_groups`。Longhorn・CLIProxyAPI・AM・APIM のコンソール)と LiteLLM の管理者(`litellm_admin_groups`)に入れる(宣言)。ほかに Authentik で結びつけるのは Nextcloud のアプリケーション(状態)。緊急用の `admin` は渡さず、Nextcloud の `admin` グループにも入れない(Nextcloud の管理者は、アプリを入れて k3s の中の Nextcloud の Pod でコードを動かせるため)。
-- Authentik のログインのパスワードは機械的に作った値で、`vault/nextcloud_hermes.yml` に置く。MFA は TOTP で、その種(`vault_authentik_hermes_agent_totp_secret`)も同じファイルに置く。インフラを操作させる Hermes は、vault からこの2つを読んで、自分で Authentik にログインする(LiteLLM の管理画面、認証プロキシで守る画面)。メールアドレスは `hermes@cc-chacchan.com`(LiteLLM の SSO は、メールアドレスが空のユーザーを受け付けない)。
-- LiteLLM のアプリケーションには、Authentik の画面で `admins` と `services` のグループを結びつけている(状態。Ansible では管理しない)。
-- OPNsense も Hermes Agent が管理する。OPNsense のアプリケーションには、Authentik で `admins` と `services` のグループを結びつけている(状態。Ansible では管理しない)。
-- Nextcloud の認証は、アプリパスワードでの Basic 認証にする(Nextcloud はクライアントにアプリパスワードだけを許す。[k3s.md](k3s.md))。SSO のユーザーはログインのパスワードを Nextcloud に持たないため、Authentik のパスワードを変えてもアプリパスワードは無効にならない。`<Nextcloud のユーザー ID>:<アプリパスワード>` を base64 にした値は、Hermes の側の MCP の設定に入れる。控えは `vault/nextcloud_hermes.yml` に、base64 にした値とアプリパスワードそのものの両方を置く(作り直すときは両方を更新する)。漏れたときは、アプリパスワードを取り消して作り直す。
-- MCP for Cloud の権限は、すべての操作を許す(削除・共有・公開リンク・Talk の会話の作成を含む)。サーバーのログは管理者用のため付けない。Nextcloud の中での権限は普通のユーザーと同じで、管理させるもの(Deck のボード、カレンダー、フォルダなど)は人が `HermesAgent` に共有する。コレクティブは、`services` のグループを普通のメンバーとして足す。
-- ユーザー・アプリパスワード・MCP for Cloud の導入と権限は、Nextcloud の状態で、Ansible では管理しない。
+- Hermes Agent は、Authentik のユーザーを持たない(オーナーの決定)。Nextcloud・OPNsense・Proxmox は、LiteLLM の MCP から使う。LiteLLM へは、仮想キー `HermesAgent`(`inventory/group_vars/litellm.yml` の `hermes`)で接続する。
+- LiteLLM から Nextcloud・OPNsense・Proxmox へは、専用のユーザー `API` の資格情報で接続する。`API` は Authentik のユーザーで、ほかの人と同じく SSO で Nextcloud・OPNsense・Proxmox のユーザーになる(Nextcloud のユーザー ID は `user_oidc` が作るハッシュ、Proxmox では `API@authentik`)。グループには入れず、Nextcloud・OPNsense・Proxmox のアプリケーションに直接結びつける(状態。Ansible では管理しない)。Authentik のログインのパスワードと TOTP の種は `vault/opnsense_api.yml` に置く。
+- MCP サーバーの登録(`nextcloud`・`opnsense`・`proxmox`)、資格情報、仮想キーへの許可と、使えるツールの絞り込みは、LiteLLM の状態(管理画面・管理 API)。
+- Nextcloud へは、`API` のアプリパスワードでの Basic 認証にする(Nextcloud はクライアントにアプリパスワードだけを許す。[k3s.md](k3s.md))。`<Nextcloud のユーザー ID>:<アプリパスワード>` を LiteLLM の MCP サーバー `nextcloud` に入れ、控えは `vault/nextcloud_api.yml` に置く。漏れたときは、アプリパスワードを取り消して作り直し、LiteLLM の資格情報を差し替える。
+- MCP for Cloud の権限は、`API` に直接付ける(オーナーの判断。[k3s.md](k3s.md) の「権限はグループに付ける」の例外)。読み取りに加えて、作成・編集・移動・削除・共有・公開リンク・Talk の会話の作成と、サーバーのログの読み取りを許す。Nextcloud の中での権限は普通のユーザーと同じで、使わせるもの(Deck のボード、カレンダー、フォルダなど)は人が `API` に共有する。
+- OPNsense の状態確認は、LiteLLM の MCP サーバー `opnsense` から行う。OPNsense へは `API` の API キーで接続する(控えは `vault/opnsense_api.yml`。[LiteLLM ロールの README](../../roles/k3s_litellm/README.md#opnsense-の状態を-mcp-で確認する))。
+- Proxmox の状態確認は、LiteLLM の MCP サーバー `proxmox` から行う。Proxmox へは `API@authentik` の API トークンで接続する。トークンは権限を分離せず、`API@authentik` と同じ権限(`/` の `Administrator`)を持つ(オーナーの判断。Hermes に緊急対応も任せるため)。トークンが漏れると Proxmox のすべてを操作できるため、控えは vault だけに置く。LiteLLM に登録した操作は状態確認だけで、緊急対応の操作は登録していない。控えは `vault/proxmox_api.yml`([LiteLLM ロールの README](../../roles/k3s_litellm/README.md#proxmox-ve-の状態を-mcp-で確認する))。
+- LiteLLM 自身の管理は、LiteLLM の MCP サーバー `litellm` から行う。MCP サーバーの一覧・追加・変更・削除と、仮想キーへの MCP の許可の変更を登録し、必要に応じて操作を足す(オーナーの判断)。LiteLLM の管理 API へは、管理者(`proxy_admin`)の専用ユーザー `litellm-mcp` の仮想キーで接続する(オーナーの判断。控えは `vault/litellm_api.yml`。[LiteLLM ロールの README](../../roles/k3s_litellm/README.md#litellm-を-mcp-で管理する))。管理者の権限は、登録した操作に限られない。Hermes は自分の仮想キーの制限(Nextcloud の操作の絞り込みなど)を外せ、MCP サーバーに登録した秘密(Proxmox のトークン、OPNsense の API キー、Nextcloud のアプリパスワード)を読め、stdio の MCP サーバーを作って LiteLLM の Pod の中でコマンドを動かせる(DB のパスワード・`LITELLM_SALT_KEY`・マスターキーに届く)。オーナーはこれを受け入れて管理者にした。
+- ユーザー・アプリパスワード・MCP for Cloud の導入と権限は Nextcloud の状態、ユーザーと API キーは OPNsense の状態、ユーザー・権限・API トークンは Proxmox の状態で、Ansible では管理しない。
 
 ## 確認が要る事項
 

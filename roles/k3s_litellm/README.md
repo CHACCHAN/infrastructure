@@ -10,11 +10,27 @@ LiteLLM Proxy(LLM API のゲートウェイ)を Helm で入れる。設計は [d
 
 モデルの追加とプロバイダーの認証情報の登録は、管理画面(`https://<litellm_host>/ui`。Authentik の SSO でログインする)で登録する。プロバイダー分散・セッション固定・リトライ・フェイルオーバーは CLIProxyAPI が担い、LiteLLM はモデルごとに CLIProxyAPI の統一モデル名を1対1でつなぐパイプ(認証・仮想キー・利用履歴)として運用する(`num_retries: 0`・`disable_cooldowns: true`)。宣言で持ちたいモデルは、`litellm_models`(プロキシの `model_list`)と `vault_litellm_provider_keys`(環境変数名をキーにした辞書)でも足せる。
 
+## OPNsense の状態を MCP で確認する
+
+`playbooks/k3s/litellm.yml` は、ファームウェア情報・インターフェース統計・ファイアウォール統計を取得する OpenAPI 定義を Pod の `/app/opnsense-mcp/openapi.json` に置く。LiteLLM の管理画面で、OPNsense の管理 URL とこのパスを使って `opnsense` を登録する。認証は OPNsense の `API` ユーザーが発行したキーとシークレットによる Basic 認証にする。MCP サーバー `opnsense` を HermesAgent の既存の仮想キーに許可する。
+
+## Proxmox VE の状態を MCP で確認する
+
+`playbooks/k3s/litellm.yml` は、バージョン・クラスタの状態・リソース一覧・最近のタスク・ノードの状態・VM の一覧と状態・ストレージを取得する OpenAPI 定義を Pod の `/app/proxmox-mcp/openapi.json` に置く。LiteLLM の管理画面で、Proxmox の管理 URL(`https://pve01.<lab_domain>`)とこのパスを使って `proxmox` を登録する。認証は、Proxmox の `API@authentik` が発行した API トークン(権限を分離せず、`API@authentik` と同じ `/` の `Administrator` を持つ)を、固定のヘッダー `Authorization: PVEAPIToken=<トークン ID>=<シークレット>` で送る。トークンの控えは `vault/proxmox_api.yml`。MCP サーバー `proxmox` を HermesAgent の既存の仮想キーに許可する。
+
+## LiteLLM を MCP で管理する
+
+`playbooks/k3s/litellm.yml` は、LiteLLM 自身の管理 API のうち、MCP サーバーの一覧・詳細・状態・操作の一覧・追加・変更・削除と、仮想キーの一覧・詳細・MCP の許可の変更の OpenAPI 定義を、Pod の `/app/litellm-mcp/openapi.json` に置く(`files/litellm-mcp.openapi.json`)。操作を足すときは、この定義に足して適用し、MCP サーバー `litellm` を保存し直して定義を読み直させる。
+
+LiteLLM の管理画面で、URL をクラスタ内の Service(`http://litellm.litellm.svc.cluster.local:4000`)、定義をこのパスにして `litellm` を登録する。認証は、管理者(`proxy_admin`)の専用ユーザー `litellm-mcp` の仮想キー(`LiteLLMAdminMCP`。モデルは使わせない `no-default-models`)を、固定のヘッダー `Authorization: Bearer <キー>` で送る。ユーザーの ID は、SSO で入るユーザーの ID(Authentik のユーザー名)と重ならない名前にする。キーの控えは `vault/litellm_api.yml`。MCP サーバー `litellm` を HermesAgent の既存の仮想キーに許可する。
+
+キーが漏れたときは、管理画面で `LiteLLMAdminMCP` を止め、`litellm-mcp` の新しいキーを作って、`litellm` の固定のヘッダーと vault の控えを差し替える。
+
 ## 注意
 
 - `litellm_values.proxy_config.litellm_settings.drop_params` を有効にし、接続先モデルが対応しないパラメーターを除外する。この基盤設定とチャートの版は `playbooks/k3s/litellm.yml` で適用する。管理 API 用の `litellm_manage.yml` では適用しない。
 
-- 管理画面は Authentik の SSO でログインする。グループ `litellm_admin_groups`(既定は `admins`。インベントリでは `admins` と `services`)のどれかのユーザーが管理者(`proxy_admin`)になる。管理画面を使えるユーザーを管理者だけに絞るのは、Authentik の画面で、LiteLLM のアプリケーションにそのグループを結びつけて行う。
+- 管理画面は Authentik の SSO でログインする。グループ `litellm_admin_groups`(既定は `admins`)のどれかのユーザーが管理者(`proxy_admin`)になる。管理画面を使えるユーザーを管理者だけに絞るのは、Authentik の画面で、LiteLLM のアプリケーションにそのグループを結びつけて行う。
 - 緊急用の管理者(`litellm_ui_username`、パスワードは `vault_litellm_ui_password`)は、`https://<litellm_host>/fallback/login` からパスワードでログインする。
 - Pod が受ける通信は、同じ namespace、Traefik、インベントリの `helm_network_policies` の `litellm` に挙げた namespace(OpenWebUI)に絞る。OpenWebUI からは、クラスタ内の Service(`http://litellm.<namespace>.svc.cluster.local:4000`)へ直接つなげる。
 - マスターキー(`vault_litellm_master_key`)は API の鍵で、管理画面のログインには使えない。
