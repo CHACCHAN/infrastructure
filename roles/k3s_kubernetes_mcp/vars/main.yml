@@ -1,0 +1,17 @@
+# Kubernetes MCP Server の Helm values の基本値。
+---
+__kubernetes_mcp_values:
+  fullnameOverride: "{{ kubernetes_mcp_release_name }}"
+  ingress:
+    enabled: false
+  service:
+    type: ClusterIP
+    port: "{{ kubernetes_mcp_port | int }}"
+  resources: "{{ kubernetes_mcp_resources }}"
+  rbac:
+    create: true
+    extraClusterRoleBindings:
+      - name: "{{ kubernetes_mcp_cluster_role }}"
+        roleRef:
+          name: "{{ kubernetes_mcp_cluster_role }}"
+          external: true

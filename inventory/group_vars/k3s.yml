@@ -136,6 +136,9 @@ helm_network_policies:
   # LiteLLM だけが、クラスタ内の Service で CLIProxyAPI を使う(CLIProxyAPI の API は外に出さない)
   cliproxy:
     - litellm
+  # LiteLLM だけが、クラスタ内の Service で Kubernetes MCP Server を使う(Ingress は置かない)
+  kubernetes-mcp:
+    - litellm
   # 各アプリ専用の PostgreSQL(<アプリの namespace>-db)。オペレーターと、DB を使うアプリだけ
   authentik-db:
     - cnpg-system

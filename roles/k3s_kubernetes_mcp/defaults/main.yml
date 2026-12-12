@@ -1,0 +1,21 @@
+# Kubernetes MCP Server(containers/kubernetes-mcp-server)を公式の OCI チャートで k3s に置くロールの既定値。
+# クラスタ内専用(Ingress なし)で動かし、LiteLLM の MCP から利用する。
+---
+# チャートのバージョン(OCI)。イメージのタグは、チャートの appVersion(v0.2.0)
+kubernetes_mcp_chart_version: "0.2.0"
+kubernetes_mcp_chart_url: oci://ghcr.io/containers/charts/kubernetes-mcp-server
+kubernetes_mcp_release_name: kubernetes-mcp
+kubernetes_mcp_namespace: kubernetes-mcp
+# クラスタ内の Service のポート
+kubernetes_mcp_port: 8080
+# Pod の ServiceAccount に結びつける既存の ClusterRole
+kubernetes_mcp_cluster_role: cluster-admin
+kubernetes_mcp_resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+# Helm values の上書き(基本値へ再帰的に合成する)
+kubernetes_mcp_values: {}

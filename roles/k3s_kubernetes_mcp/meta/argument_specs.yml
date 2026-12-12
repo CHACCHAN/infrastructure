@@ -1,0 +1,33 @@
+---
+argument_specs:
+  main:
+    short_description: Kubernetes MCP Server を公式の OCI チャートで k3s に置く
+    description:
+      - クラスタ内専用の ClusterIP Service として配置し、Ingress は作らない。
+      - Pod が受ける通信は k3s ロールの NetworkPolicy で同じ namespace とインベントリの helm_network_policies に挙げた namespace(LiteLLM)に絞る。
+      - 接続とリリースの適用は k3s ロール(helm_*)に任せる。
+    options:
+      kubernetes_mcp_chart_version:
+        type: str
+        description: "チャートのバージョン(OCI)"
+      kubernetes_mcp_chart_url:
+        type: str
+        description: "チャートの OCI URL"
+      kubernetes_mcp_release_name:
+        type: str
+        description: "Helm のリリース名(Service・Deployment・ServiceAccount の名前も同じ)"
+      kubernetes_mcp_namespace:
+        type: str
+        description: "リリースの namespace(インベントリの helm_network_policies にも宣言する)"
+      kubernetes_mcp_port:
+        type: int
+        description: "クラスタ内の Service とサーバーが待ち受けるポート"
+      kubernetes_mcp_cluster_role:
+        type: str
+        description: "ServiceAccount に ClusterRoleBinding で結びつける既存の ClusterRole 名"
+      kubernetes_mcp_resources:
+        type: dict
+        description: "コンテナの resources(requests / limits)"
+      kubernetes_mcp_values:
+        type: dict
+        description: "Helm values の上書き(基本値へ再帰的に合成する)"

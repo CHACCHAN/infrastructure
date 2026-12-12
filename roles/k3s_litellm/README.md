@@ -26,6 +26,10 @@ LiteLLM の管理画面で、URL をクラスタ内の Service(`http://litellm.l
 
 キーが漏れたときは、管理画面で `LiteLLMAdminMCP` を止め、`litellm-mcp` の新しいキーを作って、`litellm` の固定のヘッダーと vault の控えを差し替える。
 
+## k3s を MCP で操作する
+
+`playbooks/k3s/kubernetes_mcp.yml` でクラスタ内専用の Kubernetes MCP Server([k3s_kubernetes_mcp](../k3s_kubernetes_mcp/README.md))を `kubernetes-mcp` namespace に配置する。LiteLLM の管理画面または管理 API で、URL をクラスタ内の Service(`http://kubernetes-mcp.kubernetes-mcp.svc.cluster.local:8080/mcp`)、接続方式を `http`、認証を `none` として `k3s` を登録し、`HermesAgent` の仮想キーに許可する。受信元は NetworkPolicy で `litellm` namespace のみに制限する。
+
 ## 注意
 
 - `litellm_values.proxy_config.litellm_settings.drop_params` を有効にし、接続先モデルが対応しないパラメーターを除外する。この基盤設定とチャートの版は `playbooks/k3s/litellm.yml` で適用する。管理 API 用の `litellm_manage.yml` では適用しない。
