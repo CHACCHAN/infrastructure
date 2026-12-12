@@ -14,12 +14,12 @@ argument_specs:
         type: str
         required: true
         no_log: true
-        description: "ServiceAccount のトークン(vault/k3s.yml の vault_k3s_api_token)"
+        description: "ServiceAccount のトークン(vault/k3s/api.yml の vault_k3s_api_token)"
       helm_ca_cert:
         type: str
         required: true
         no_log: true
-        description: "API の認証局の証明書(PEM。vault/k3s.yml の vault_k3s_ca_cert)"
+        description: "API の認証局の証明書(PEM。vault/k3s/api.yml の vault_k3s_ca_cert)"
       helm_release_name:
         type: str
         required: true
@@ -51,7 +51,7 @@ argument_specs:
       helm_manifests:
         type: list
         elements: dict
-        description: "リリースの適用後に続けて適用する Kubernetes のマニフェスト"
+        description: "追加マニフェスト。NetworkPolicy は Helm の前、ほかは後に置く"
       helm_no_log:
         type: bool
         description: "Helm の実行結果(values を含む)をログに出さない"
@@ -62,6 +62,10 @@ argument_specs:
           host:
             type: str
             description: "ホスト名(routes の経路が host を省略したときのホスト名)"
+          paths:
+            type: list
+            elements: str
+            description: "単一の Service に通す LAN 専用の Prefix の一覧。省略すると /。routes や tunnel とは併用しない"
           routes:
             type: list
             elements: dict

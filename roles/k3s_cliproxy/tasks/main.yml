@@ -29,10 +29,15 @@
     helm_namespace: "{{ cliproxy_namespace }}"
     helm_values: "{{ __cliproxy_values | combine(cliproxy_values, recursive=True) }}"
     helm_secrets: "{{ __cliproxy_secrets }}"
-    # 外から届くのは管理画面だけにする(すべてのパスが認証プロキシを通る)
+    # 既存 Ingress の名前を保ったまま、管理画面と認証に必要なパスだけを通す。
     helm_ingress:
       host: "{{ cliproxy_host }}"
       service_port: "{{ cliproxy_port }}"
+      paths:
+        - /management.html
+        - /v8/management
+        - /v0/management
+        - /outpost.goauthentik.io
       middlewares:
         - "{{ cliproxy_ingress_middleware }}"
     helm_network_policy: true

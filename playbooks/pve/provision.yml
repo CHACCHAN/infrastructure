@@ -11,7 +11,7 @@
     # connection: local は proxmoxer を持たないシステムの Python を選ぶため、ansible 本体の Python に固定する。
     ansible_python_interpreter: "{{ ansible_playbook_python }}"
   vars_files:
-    - "{{ playbook_dir }}/../../vault/proxmox.yml"
+    - "{{ playbook_dir }}/../../vault/proxmox/service.yml"
   module_defaults:
     group/community.proxmox.proxmox:
       api_host: "{{ hostvars[template_node | default(node | default(inventory_hostname))].ansible_host }}"
@@ -20,6 +20,12 @@
       api_token_secret: "{{ vault_proxmox_token_secret }}"
       validate_certs: "{{ pve_validate_certs | default(true) }}"
   tasks:
+    - name: 全 VLAN のホストと予約済み VIP の ID を確認する
+      ansible.builtin.assert:
+        that: groups['all'] | network_ids_valid(hostvars, groups['k3s'] | default([]))
+        quiet: true
+      run_once: true
+
     # 物理機(node が無いホスト)へ、Proxmox の API の認証情報を向けない
     - name: 対象が VM(node を宣言したホスト)であることを確認する
       ansible.builtin.assert:

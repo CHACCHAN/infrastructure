@@ -10,7 +10,7 @@
 
 - CloudNativePG のオペレーターと Longhorn が入っている(専用の PostgreSQL と `tts`・`desk` の PVC)。
 - Authentik の OIDC クライアント `touge`(`playbooks/k3s/authentik.yml`。リダイレクト URI は `https://<touge_host>/api/auth/callback`)。
-- LiteLLM の仮想キー(`touge`)を発行済みで、`vault/touge.yml` の `vault_touge_llm_api_key` に控え、`helm_network_policies.litellm` に `touge` を含めて `playbooks/k3s/litellm.yml` を適用している。
+- LiteLLM の仮想キー(`touge`)を発行済みで、`vault/touge/service.yml` の `vault_touge_llm_api_key` に控え、`helm_network_policies.litellm` に `touge` を含めて `playbooks/k3s/litellm.yml` を適用している。
 - 外部公開(`cloudflared_hosts` に `touge_host` があるとき)では、Cloudflare の画面で Public Hostname `<touge_host>` の向け先を `https://traefik-tunnel.kube-system.svc.cluster.local:443` に登録する([k3s_cloudflared](../k3s_cloudflared/README.md))。
 
 ## 処理の流れ

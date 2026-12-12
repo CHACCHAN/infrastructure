@@ -9,6 +9,9 @@ argument_specs:
       nextcloud_chart_repo_url:
         type: str
         description: チャートの配布元の URL
+      nextcloud_version:
+        type: str
+        description: Nextcloud 本体と cron サイドカーが使う公式イメージのタグ(Apache 版)
       nextcloud_release_name:
         type: str
         description: Helm のリリース名
@@ -32,7 +35,7 @@ argument_specs:
         type: str
         required: true
         no_log: true
-        description: DB のパスワード(vault/nextcloud.yml)
+        description: DB のパスワード(vault/nextcloud/service.yml)
       nextcloud_admin_user:
         type: str
         description: 初回の起動で作る緊急用の管理者
@@ -40,7 +43,7 @@ argument_specs:
         type: str
         required: true
         no_log: true
-        description: 緊急用の管理者の初期パスワード(vault/nextcloud.yml)
+        description: 緊急用の管理者の初期パスワード(vault/nextcloud/service.yml)
       nextcloud_storage_size:
         type: str
         description: Longhorn のボリュームの大きさ

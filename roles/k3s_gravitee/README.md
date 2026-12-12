@@ -25,7 +25,7 @@ Gravitee API Management(APIM。汎用の API ゲートウェイと開発者ポ�
 - ポータル(`https://<gravitee_host>/`)とコンソール(`https://<gravitee_console_host>/console/`)は、AM のボタンからログインし、Authentik へ進む。ポータルは、ログインしないと何も表示しない。コンソールは画面の前に Authentik の認証プロキシを通り、`admins` だけが開ける。
 - ログインのたびに、Authentik が渡すグループで権限を決め直す。`admins` は組織と環境の管理者、それ以外のユーザー(`externals` など)は利用者(API の参照、アプリケーションの作成、購読、API キーの発行)。API を登録できるのは `admins` だけ。
 - コンソールで、ユーザーにロールを手で付けない。手で付けたロールは、ログインのたびの決め直しで消えず、グループより優先される。
-- 緊急用の `admin`: AM が使えず Authentik が使えるときは、LAN か VPN から `https://<gravitee_console_host>/console/` を開き、認証プロキシを通ったあと、ユーザー `admin`、パスワード `vault_gravitee_admin_password`(`ansible-vault view vault/gravitee.yml`)でログインする。Tunnel からは、パスワードでログインできない。
+- 緊急用の `admin`: AM が使えず Authentik が使えるときは、LAN か VPN から `https://<gravitee_console_host>/console/` を開き、認証プロキシを通ったあと、ユーザー `admin`、パスワード `vault_gravitee_admin_password`(`ansible-vault view vault/gravitee/service.yml`)でログインする。Tunnel からは、パスワードでログインできない。
 - Authentik が使えないときはコンソールを開けない。k3s01 で `sudo k3s kubectl port-forward -n gravitee svc/gravitee-api 8083:83` を実行し、開発マシンから `ssh -L 8083:localhost:8083 <k3s01>` でつないで、`http://localhost:8083/management/` の管理 API を緊急用の `admin` で使う。namespace と Service 名は既定値(`gravitee_namespace` と `gravitee_release_name`)に合わせる。コンソール UI は管理 API の絶対 URL を呼ぶため、ポート転送では使えない。ゲートウェイと発行済みの API キーは引き続き使える。
 
 ## LiteLLM を API として登録する

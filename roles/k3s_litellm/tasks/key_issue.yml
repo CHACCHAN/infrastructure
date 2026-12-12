@@ -27,6 +27,15 @@
     __litellm_vault_document:
       vault_litellm_key_material: "{{ __litellm_key_registry }}"
 
+- name: 発行と照合で同じ利用範囲と表示名を使う
+  ansible.builtin.set_fact:
+    __litellm_issue_settings: >-
+      {{ __litellm_key_declaration.settings | combine(__litellm_key_entry.settings | default({})) |
+         combine({'key_alias': (__litellm_key_declaration.settings.key_alias ~ '-' ~ __litellm_key_pending_hash[:12])
+                               if litellm_key_action == 'rotate'
+                               else __litellm_key_declaration.settings.key_alias}) }}
+  no_log: true
+
 - name: 新しいキーを発行する
   ansible.builtin.uri:
     url: "{{ litellm_management_url }}/key/generate"
@@ -34,12 +43,7 @@
     headers:
       Authorization: "Bearer {{ litellm_master_key }}"
     body_format: json
-    body: >-
-      {{ __litellm_key_declaration.settings | combine(__litellm_key_entry.settings | default({})) |
-         combine({'key': __litellm_key_candidate, 'key_type': 'llm_api',
-                  'key_alias': (__litellm_key_declaration.settings.key_alias ~ '-' ~ __litellm_key_pending_hash[:12])
-                               if litellm_key_action == 'rotate'
-                               else __litellm_key_declaration.settings.key_alias}) }}
+    body: "{{ __litellm_issue_settings | combine({'key': __litellm_key_candidate, 'key_type': 'llm_api'}) }}"
     follow_redirects: none
     unredirected_headers: [Authorization]
     validate_certs: true
@@ -51,12 +55,19 @@
 - name: 発行後のキーを取得する
   ansible.builtin.include_tasks: read_api.yml
 
-- name: 発行結果を確認する
-  ansible.builtin.assert:
-    that:
-      - __litellm_key_pending_hash in __litellm_current_keys | map(attribute='token') | list
-    quiet: true
+- name: 再試行でも発行済みのキーと宣言した全項目を照合する
+  ansible.builtin.set_fact:
+    __litellm_issue_matches: >-
+      {{ __litellm_key_pending_hash in __litellm_current_keys | map(attribute='token') and
+         ([{'name': litellm_key_name, 'key': __litellm_key_pending_hash, 'settings': __litellm_issue_settings}]
+          | litellm_key_plan(__litellm_current_keys)).changes | length == 0 }}
   no_log: true
+
+- name: 利用範囲が一致しなければ処理中の台帳を保って止める
+  ansible.builtin.assert:
+    that: __litellm_issue_matches
+    fail_msg: 発行結果と宣言が一致しません。新キーを配布せず、管理画面で設定を確認して同じ操作を再実行してください。
+    quiet: true
 
 - name: 完了したキーの識別子と秘密をまとめる
   ansible.builtin.set_fact:

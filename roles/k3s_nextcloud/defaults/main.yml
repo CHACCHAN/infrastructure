@@ -1,8 +1,10 @@
 # Nextcloud Hub と専用の DB を入れるロールの既定値。
 # 秘密情報と、公開ホスト名(nextcloud_host)は、既定値を持たない。
 ---
-nextcloud_chart_version: "9.4.1"
+nextcloud_chart_version: "9.4.6"
 nextcloud_chart_repo_url: https://nextcloud.github.io/helm/
+# 本体と cron サイドカーが使う公式イメージのタグ
+nextcloud_version: "35.0.4-apache"
 nextcloud_release_name: nextcloud
 nextcloud_namespace: nextcloud
 nextcloud_db_namespace: nextcloud-db

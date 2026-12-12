@@ -1,12 +1,5 @@
 # ルートのパーティションと ext4 を、ディスクの末尾まで再起動せずに広げる(Proxmox 側でディスクを広げたあとに使う)。
 ---
-- name: パーティションを広げる growpart を入れる
-  ansible.builtin.apt:
-    name: cloud-guest-utils
-    state: present
-    update_cache: true
-    cache_valid_time: 3600
-
 - name: ルートのマウント元とファイルシステムを調べる
   ansible.builtin.command:
     argv: [findmnt, --json, --evaluate, --canonicalize, --mountpoint, /, --output, "SOURCE,FSTYPE"]

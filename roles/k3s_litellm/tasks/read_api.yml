@@ -10,7 +10,6 @@
     method: GET
     headers:
       Authorization: "Bearer {{ litellm_master_key }}"
-    return_content: true
     follow_redirects: none
     unredirected_headers: [Authorization]
     validate_certs: true
@@ -26,7 +25,6 @@
     method: GET
     headers:
       Authorization: "Bearer {{ litellm_master_key }}"
-    return_content: true
     follow_redirects: none
     unredirected_headers: [Authorization]
     validate_certs: true

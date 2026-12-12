@@ -31,22 +31,22 @@ argument_specs:
         type: str
         required: true
         no_log: true
-        description: "DB の所有者のロールのパスワード(vault/touge.yml)"
+        description: "DB の所有者のロールのパスワード(vault/touge/service.yml)"
       touge_app_key:
         type: str
         required: true
         no_log: true
-        description: "Laravel の APP_KEY(base64:... の形。vault/touge.yml)"
+        description: "Laravel の APP_KEY(base64:... の形。vault/touge/service.yml)"
       touge_reverb_app_key:
         type: str
         required: true
         no_log: true
-        description: "Laravel Reverb のアプリキー(vault/touge.yml)"
+        description: "Laravel Reverb のアプリキー(vault/touge/service.yml)"
       touge_reverb_app_secret:
         type: str
         required: true
         no_log: true
-        description: "Laravel Reverb のアプリシークレット(vault/touge.yml)"
+        description: "Laravel Reverb のアプリシークレット(vault/touge/service.yml)"
       touge_host:
         type: str
         required: true
@@ -62,7 +62,7 @@ argument_specs:
         type: str
         required: true
         no_log: true
-        description: "OIDC クライアントのシークレット(vault/touge.yml)"
+        description: "OIDC クライアントのシークレット(vault/touge/oidc.yml)"
       touge_llm_api_url:
         type: str
         description: "ライバルの音声・判断・AI 窓口が使う OpenAI 互換 API のベース URL(クラスタ内の LiteLLM)"
@@ -70,7 +70,7 @@ argument_specs:
         type: str
         required: true
         no_log: true
-        description: "LiteLLM の仮想キー(vault/touge.yml。Authorization: Bearer ヘッダーで送る)"
+        description: "LiteLLM の仮想キー(vault/touge/service.yml。Authorization: Bearer ヘッダーで送る)"
       touge_real_ip_from:
         type: str
         description: "nginx が CF-Connecting-IP を信頼する送信元 CIDR"

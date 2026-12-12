@@ -20,7 +20,7 @@ Home Assistant を、コミュニティのチャート([pajikos/home-assistant-h
 - カメラの映像は、同じ Pod のサイドカーの go2rtc が中継する。Home Assistant は Pod の中の go2rtc の API を使い、ブラウザやアプリは、WebRTC で `home_assistant_webrtc_address`(TCP・UDP の `home_assistant_webrtc_port`)へ直接つなぐ。カメラは、今までどおり Home Assistant の画面で足す(Home Assistant が go2rtc に登録する)。
 
 - 最初のインストールでだけ、チャートの初期化のコンテナが、設定ファイル(`configuration.yaml`。サイドカーの go2rtc を使う設定を含む)と、リバースプロキシの設定(`/config/.storage/http`。X-Forwarded-For を信じる送信元は `home_assistant_trusted_proxies`)を置く。以降は上書きしない(状態。Home Assistant の画面で変える)。
-- 適用したあと、オンボーディングの管理者がまだ無ければ、緊急用の管理者 `admin` を作る(Home Assistant は、最初に開いた人に管理者を作らせるため)。パスワードは `vault_home_assistant_admin_password`(`ansible-vault view vault/home_assistant.yml`)。
+- 適用したあと、オンボーディングの管理者がまだ無ければ、緊急用の管理者 `admin` を作る(Home Assistant は、最初に開いた人に管理者を作らせるため)。パスワードは `vault_home_assistant_admin_password`(`ansible-vault view vault/home_assistant/service.yml`)。
 
 ## 最初に行うこと
 
@@ -30,7 +30,7 @@ Home Assistant を、コミュニティのチャート([pajikos/home-assistant-h
 4. 設定 → デバイスとサービス → 統合を追加 → OpenID Connect/SSO Authentication で、authentik を選び、次を入れる。
    - Discovery URL: `https://<authentik_host>/application/o/home-assistant/.well-known/openid-configuration`
    - Client ID: `home-assistant`
-   - Client Secret: `vault_home_assistant_oidc_client_secret`(`ansible-vault view vault/home_assistant.yml`)
+   - Client Secret: `vault_home_assistant_oidc_client_secret`(`ansible-vault view vault/home_assistant/oidc.yml`)
    - Groups & Role Configuration: 管理者のグループ(admin)と、ユーザーのグループ(user)の両方を `admins` にする(ユーザーのグループを指定すると、どちらのグループにも無い人を拒む)。
    - User Linking: 有効にしない(同じユーザー名の既存のユーザーに、MFA なしで入れてしまうため)。
 
@@ -38,7 +38,7 @@ Home Assistant を、コミュニティのチャート([pajikos/home-assistant-h
 
 - 普段は、ログイン画面から Authentik の OIDC でログインする。使えるのは、Authentik のグループ `admins` のメンバーだけ。Authentik でアプリケーション `home-assistant` に `admins` を結びつけ(状態)、hass-oidc-auth でも `admins` だけを入れる。初めてログインした人は、Home Assistant の管理者になる。
 - hass-oidc-auth が付ける役割は、ユーザーを作ったときにだけ決まる。グループから外した人は、Home Assistant の画面でユーザーを無効にする。
-- API は、長期のアクセストークンで使う。OIDC でログインし、プロフィール → セキュリティ → 長期間有効なアクセストークン で発行して、`ansible-vault edit vault/home_assistant.yml` で `vault_home_assistant_api_token` に入れる(トークンは一度しか表示されない)。トークンは発行したユーザーの権限を持ち、Authentik のグループから外しても使えるため、外した人のトークンは同じ画面で消す。
+- API は、長期のアクセストークンで使う。OIDC でログインし、プロフィール → セキュリティ → 長期間有効なアクセストークン で発行して、`ansible-vault edit vault/home_assistant/service.yml` で `vault_home_assistant_api_token` に入れる(トークンは一度しか表示されない)。トークンは発行したユーザーの権限を持ち、Authentik のグループから外しても使えるため、外した人のトークンは同じ画面で消す。
 - Authentik が使えないときは、同じログイン画面のほかのログイン方法から、緊急用の `admin` でログインする。公開は LAN と VPN だけなので、パスワードのログインは外からは届かない。
 
 ## 注意

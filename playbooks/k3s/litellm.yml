@@ -17,7 +17,8 @@
     litellm_oidc_client_secret: "{{ vault_litellm_oidc_client_secret }}"
     litellm_provider_keys: "{{ vault_litellm_provider_keys | default({}) }}"
   vars_files:
-    - "{{ playbook_dir }}/../../vault/k3s.yml"
-    - "{{ playbook_dir }}/../../vault/litellm.yml"
+    - "{{ playbook_dir }}/../../vault/k3s/api.yml"
+    - "{{ playbook_dir }}/../../vault/litellm/service.yml"
+    - "{{ playbook_dir }}/../../vault/litellm/oidc.yml"
   roles:
     - k3s_litellm

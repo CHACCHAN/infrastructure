@@ -11,7 +11,7 @@ import sys
 import tempfile
 import threading
 import unittest
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 import yaml
 
@@ -40,8 +40,11 @@ class MockApi(http.server.BaseHTTPRequestHandler):
         path = urlsplit(self.path)
         state["reads"].append(self.path)
         if path.path == "/key/list":
-            self.reply({"keys": list(state["keys"].values()), "total_count": len(state["keys"]),
-                        "total_pages": 1 if state["keys"] else 0, "current_page": 1})
+            query = parse_qs(path.query)
+            page, size = int(query["page"][0]), int(query["size"][0])
+            rows = list(state["keys"].values())
+            self.reply({"keys": rows[(page - 1) * size:page * size], "total_count": len(rows),
+                        "total_pages": (len(rows) + size - 1) // size, "current_page": page})
         else:
             self.reply({}, 404)
 
@@ -65,7 +68,8 @@ class MockApi(http.server.BaseHTTPRequestHandler):
         elif self.path in ("/key/block", "/key/unblock"):
             state["keys"][body["key"]]["blocked"] = self.path.endswith("/block")
         elif self.path == "/key/update":
-            state["keys"][body["key"]].update({key: value for key, value in body.items() if key != "key"})
+            if not state.get("ignore_update"):
+                state["keys"][body["key"]].update({key: value for key, value in body.items() if key != "key"})
         else:
             return self.reply({}, 404)
         if state["fail_after_commit"]:
@@ -248,22 +252,77 @@ class ApiTaskTests(unittest.TestCase):
         self.assertEqual(self.state["writes"], [])
         self.assertNotIn("a" * 64, output)
 
-    def test_manage_keys_check_apply_and_idempotence(self):
+    def fill_first_page(self):
+        for i in range(100):
+            token = digest(str(i))
+            self.state["keys"][token] = {"token": token, "rpm_limit": i}
+
+    def manage_client(self, registry, settings, **kwargs):
+        self.state["reads"].clear()
+        return self.run_role("k3s_litellm", "manage", {
+            "litellm_master_key": "sk-fake-master-for-local-tests", "litellm_management_url": self.url,
+            "litellm_managed_keys": [{"name": "client", "settings": settings}],
+            "litellm_key_material": registry,
+        }, **kwargs)
+
+    def test_manage_rejects_duplicate_tokens_across_pages(self):
+        self.fill_first_page()
+        token = digest("0")
+        self.state["keys"]["duplicate"] = {"token": token}
+        output = self.manage_client({"client": {"hash": token}}, {"rpm_limit": 10}, success=False)
+        self.assertEqual(len(self.state["reads"]), 2)
+        self.assertEqual(self.state["writes"], [])
+        self.assertNotIn(token, output)
+
+    def test_manage_detects_successful_response_without_update(self):
+        token = digest("client")
+        self.state["keys"][token] = {"token": token, "rpm_limit": 5}
+        self.state["ignore_update"] = True
+        output = self.manage_client({"client": {"hash": token}}, {"rpm_limit": 10}, success=False)
+        self.assertEqual([path for path, _ in self.state["writes"]], ["/key/update"])
+        self.assertEqual(len(self.state["reads"]), 2)
+        self.assertNotIn(token, output)
+
+    def test_issue_retry_requires_matching_settings_before_promotion(self):
+        self.state["fail_after_commit"] = True
+        self.lifecycle("create", success=False)
+        pending = self.registry()["client"]
+        issued = self.state["keys"][pending["pending_hash"]]
+        issued["models"] = ["unexpected-model"]
+        output = self.lifecycle("create", success=False)
+        self.assertIn("発行結果と宣言が一致しません", output)
+        self.assertEqual(self.registry()["client"], pending)
+        for private in ("unexpected-model", pending["pending_hash"], pending["pending_token"]):
+            self.assertNotIn(private, output)
+        issued["models"] = ["model"]
+        self.lifecycle("create")
+        self.assertEqual(self.registry()["client"]["hash"], pending["pending_hash"])
+        self.assertEqual(len(self.state["writes"]), 1)
+
+    def test_manage_paged_keys_check_apply_and_idempotence(self):
+        self.fill_first_page()
         self.lifecycle("create")
         registry = self.registry()
-        variables = {
-            "litellm_master_key": "sk-fake-master-for-local-tests", "litellm_management_url": self.url,
-            "litellm_managed_keys": [
-                {"name": "client", "settings": {"key_alias": "test", "models": ["model"], "rpm_limit": 10}}],
-            "litellm_key_material": registry}
+        settings = {"key_alias": "test", "models": ["model"], "rpm_limit": 10,
+                    "metadata": {"private": "hidden-setting"}}
         writes = len(self.state["writes"])
-        self.run_role("k3s_litellm", "manage", variables, check=True)
-        self.assertEqual(len(self.state["writes"]), writes)
-        output = self.run_role("k3s_litellm", "manage", variables)
+        output = self.manage_client(registry, settings, check=True)
+        self.assertIn("rpm_limit", output)
+        self.assertIn("metadata", output)
+        self.assertNotIn("hidden-setting", output)
         self.assertNotIn(registry["client"]["hash"], output)
+        self.assertEqual(len(self.state["reads"]), 2)
+        self.assertEqual(len(self.state["writes"]), writes)
+
+        output = self.manage_client(registry, settings)
+        self.assertNotIn(registry["client"]["hash"], output)
+        self.assertNotIn("hidden-setting", output)
+        self.assertEqual(len(self.state["reads"]), 4)
         self.assertEqual([path for path, _ in self.state["writes"][writes:]], ["/key/update"])
         self.assertEqual(self.state["keys"][registry["client"]["hash"]]["rpm_limit"], 10)
-        self.assertIn("changed=0", self.run_role("k3s_litellm", "manage", variables))
+
+        self.assertIn("changed=0", self.manage_client(registry, settings))
+        self.assertEqual(len(self.state["reads"]), 2)
         self.assertEqual(len(self.state["writes"]), writes + 1)
 
 if __name__ == "__main__":

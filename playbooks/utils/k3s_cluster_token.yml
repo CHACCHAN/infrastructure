@@ -1,4 +1,4 @@
-# k3s のクラスタのトークン(サーバーの参加に使う共有の秘密)を、vault/k3s.yml の vault_k3s_cluster_token に保存する。
+# k3s のクラスタのトークン(サーバーの参加に使う共有の秘密)を、vault/k3s/cluster.yml の vault_k3s_cluster_token に保存する。
 # 先頭のホストでクラスタが動いていれば、そのトークン(K10<認証局のハッシュ>::server:<秘密>)を写す。
 # まだ無く、vault にも無ければ、秘密だけを新しく作る(先頭のホストを構築したあとに、もう一度実行してハッシュつきにする)。
 # 実行例: ansible-playbook playbooks/utils/k3s_cluster_token.yml 2>&1 | cat
@@ -8,19 +8,19 @@
   gather_facts: false
   become: true
   vars_files:
-    - "{{ playbook_dir }}/../../vault/ssh.yml"
+    - "{{ playbook_dir }}/../../vault/ssh/service.yml"
   vars:
-    k3s_vault_file: "{{ playbook_dir }}/../../vault/k3s.yml"
+    k3s_vault_file: "{{ playbook_dir }}/../../vault/k3s/cluster.yml"
     k3s_cluster_token_server_file: /var/lib/rancher/k3s/server/token
   tasks:
-    - name: vault/k3s.yml があるか確認する
+    - name: vault/k3s/cluster.yml があるか確認する
       ansible.builtin.stat:
         path: "{{ k3s_vault_file }}"
       delegate_to: localhost
       become: false
       register: __k3s_vault_stat
 
-    - name: vault/k3s.yml の既存の値を読む
+    - name: vault/k3s/cluster.yml の既存の値を読む
       ansible.builtin.include_vars:
         file: "{{ k3s_vault_file }}"
       register: __k3s_vault_loaded
@@ -58,7 +58,7 @@
                  else vault_k3s_cluster_token | default(lookup('ansible.builtin.password', '/dev/null', chars=['ascii_letters', 'digits'], length=48), true) }}
           no_log: true
 
-        - name: vault/k3s.yml へ書き足す
+        - name: vault/k3s/cluster.yml へ書き足す
           ansible.builtin.include_tasks: tasks/vault_k3s_write.yml
           vars:
             k3s_vault_values:

@@ -22,7 +22,7 @@ Gravitee Access Management(AM)を Helm で入れる。Gravitee API Management([k
 
 AM のドメイン・identity provider・アプリケーションは状態で、Ansible では作らない。`gravitee_am.yml` のあと、`gravitee.yml` の前に、次のとおり設定する。シークレットは `ansible-vault view` で確認する。
 
-1. `https://<gravitee_am_host>/` を開き、Authentik の認証プロキシを通ったあと、AM のユーザー `admin`(パスワードは `vault/gravitee_am.yml` の `vault_gravitee_am_admin_password`)でログインする。
+1. `https://<gravitee_am_host>/` を開き、Authentik の認証プロキシを通ったあと、AM のユーザー `admin`(パスワードは `vault/gravitee_am/service.yml` の `vault_gravitee_am_admin_password`)でログインする。
 2. セキュリティドメイン `apim` を作り、有効にする。ユーザーの登録とパスワードの再設定は、既定の無効のままにする。
 3. ドメインの identity provider に OpenID Connect を足す。User mapper は設定しない(Authentik の claim を `groups` も含めてそのまま保ち、APIM へ渡すため)。
 
@@ -30,7 +30,7 @@ AM のドメイン・identity provider・アプリケーションは状態で、
    | --- | --- |
    | 名前 | `Authentik` |
    | Client ID | `gravitee-am` |
-   | Client Secret | `vault/gravitee_am.yml` の `vault_gravitee_am_oidc_client_secret` |
+   | Client Secret | `vault/gravitee_am/oidc.yml` の `vault_gravitee_am_oidc_client_secret` |
    | Well-Known Endpoint | `https://<authentik_host>/application/o/gravitee-am/.well-known/openid-configuration` |
    | Scopes | `openid`・`email`・`profile` |
    | Response type | `code` |
@@ -42,7 +42,7 @@ AM のドメイン・identity provider・アプリケーションは状態で、
    | --- | --- |
    | 名前 | `Gravitee API Management` |
    | Client ID | `gravitee` |
-   | Client Secret | `vault/gravitee.yml` の `vault_gravitee_oidc_client_secret` |
+   | Client Secret | `vault/gravitee/oidc.yml` の `vault_gravitee_oidc_client_secret` |
    | Redirect URIs | `https://<gravitee_console_host>/console`(コンソール)、`https://<gravitee_host>/user/login`(ポータル) |
    | Grant types | `authorization_code` だけ |
    | Token endpoint の認証方式 | `client_secret_post`(APIM はシークレットを本文で送る。既定の `client_secret_basic` のままだと、ログインの最後に 401 になる) |

@@ -48,7 +48,7 @@ cloudflared_hosts:
   - "{{ nextcloud_host }}"
   - "{{ gravitee_host }}"
   - "{{ touge_host }}"
-# OpenWebUI の緊急用の管理者(ログイン名。SSO のユーザーのメールアドレスと重ねない。パスワードは vault/openwebui.yml)
+# OpenWebUI の緊急用の管理者(ログイン名。SSO のユーザーのメールアドレスと重ねない。パスワードは vault/openwebui/service.yml)
 openwebui_admin_email: "admin@{{ lab_domain }}"
 # 重いワークロード(各アプリの PostgreSQL・Open WebUI・Authentik・LiteLLM・CLIProxyAPI・Nextcloud Hub・Gravitee)を、
 # heavy_workloads のノードへ寄せる。寄せるだけで、そのノードが止まればほかのノードでも動く(docs/design/hardware.md)

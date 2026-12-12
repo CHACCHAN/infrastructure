@@ -8,7 +8,7 @@ cloudflared(Cloudflare Tunnel のコネクタ)を Helm で入れる。設計は 
 
 前提:
 
-- Cloudflare の画面で Tunnel を作り、トークンを `vault/cloudflared.yml` に置いてある([vault](../../vault/README.md))。
+- Cloudflare の画面で Tunnel を作り、トークンを `vault/cloudflared/service.yml` に置いてある([vault](../../vault/README.md))。
 - Traefik に Tunnel 専用の入口がある([k3s_metallb](../k3s_metallb/README.md))。
 - 公開するアプリに、Tunnel 専用の入口の経路がある(インベントリの `cloudflared_hosts` に足したあとで、各アプリの playbook を実行する)。
 
@@ -17,6 +17,7 @@ cloudflared(Cloudflare Tunnel のコネクタ)を Helm で入れる。設計は 
 [k3s](../k3s/README.md) ロールに、チャート(`cloudflare-tunnel-remote`)とトークンを渡して適用する。このロールが置くのはコネクタだけで、Tunnel・経路表・DNS は Cloudflare の画面で管理する。
 
 - Pod が受ける通信を、同じ namespace に絞る(NetworkPolicy)。cloudflared は外向きにだけ接続する。
+- 最初の Pod を作る前に送受信の NetworkPolicy を適用する。適用に失敗した場合は Helm に進まない。
 - Pod の外向きの通信も絞る。通すのは、クラスタ内の DNS、Traefik の Tunnel 専用の入口、インターネットだけ。Cloudflare の画面で向け先を誤っても(LAN 用の入口、LAN の機器、公開ホスト名)、届かずにエラーになる。
 
 ## Cloudflare の画面での設定

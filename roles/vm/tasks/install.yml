@@ -1,19 +1,20 @@
 ---
-- name: 共通のパッケージを入れる
+# vm_packages を上書きしても、ゲストエージェントと growpart は必ず入れる。
+# qemu-guest-agent はデバイスが付いたときに udev が起動する。
+- name: 共通のパッケージとゲストエージェント、growpart を入れる
   ansible.builtin.apt:
-    name: "{{ vm_packages }}"
+    name: >-
+      {{ (__vm_packages | list) +
+         (['qemu-guest-agent', 'cloud-guest-utils'] | reject('in', __vm_package_names) | list) }}
     state: present
     update_cache: true
     cache_valid_time: 3600
-
-# 起動と有効化は、仮想マシン側のデバイスが付いたときに udev が行う。デバイスが付く前は起動できないため、サービスは操作しない。
-# 入れ終えたら、インベントリで pve_vm_agent を有効にする。
-- name: qemu-guest-agent を入れる
-  ansible.builtin.apt:
-    name: qemu-guest-agent
-    state: present
-    update_cache: true
-    cache_valid_time: 3600
+  vars:
+    __vm_packages: >-
+      {{ (vm_packages.split(',') if vm_packages is string else vm_packages)
+         | map('trim') | reject('equalto', '') | unique(case_sensitive=true) }}
+    # 指定版と既定の候補版を同時に要求しないよう、必須パッケージの判定だけは版を除いて行う。
+    __vm_package_names: "{{ __vm_packages | map('regex_replace', '>?=.*$', '') | list }}"
 
 # 削除したディスク領域を SSD へ知らせる(TRIM。docs/design/pve.md)。
 - name: fstrim の定期実行を有効にする

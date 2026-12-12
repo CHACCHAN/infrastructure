@@ -7,7 +7,7 @@
   connection: local
   gather_facts: false
   vars_files:
-    - "{{ playbook_dir }}/../../vault/k3s.yml"
+    - "{{ playbook_dir }}/../../vault/k3s/api.yml"
   vars:
     # connection: local は kubernetes ライブラリを持たないシステムの Python を選ぶため、ansible 本体の Python に固定する。
     ansible_python_interpreter: "{{ ansible_playbook_python }}"

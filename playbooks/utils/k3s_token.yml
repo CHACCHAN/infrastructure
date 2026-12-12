@@ -1,6 +1,5 @@
-# k3s の ServiceAccount と長期トークンを作り、API のトークンと認証局の証明書を vault/k3s.yml に保存する。
-# 初回の1回だけ行う。vault/k3s.yml に vault_k3s_api_token があれば何もしない(作り直すときは、その値を消してから実行する)。
-# vault/k3s.yml の、ほかの値(クラスタのトークンなど)は保つ。
+# k3s の ServiceAccount と長期トークンを作り、API のトークンと認証局の証明書を vault/k3s/api.yml に保存する。
+# 初回の1回だけ行う。vault/k3s/api.yml に vault_k3s_api_token があれば何もしない(作り直すときは、その値を消してから実行する)。
 # 実行例: ansible-playbook playbooks/utils/k3s_token.yml 2>&1 | cat
 ---
 - name: k3s の ServiceAccount のトークンを vault に保存する
@@ -8,20 +7,20 @@
   gather_facts: false
   become: true
   vars_files:
-    - "{{ playbook_dir }}/../../vault/ssh.yml"
+    - "{{ playbook_dir }}/../../vault/ssh/service.yml"
   vars:
-    k3s_vault_file: "{{ playbook_dir }}/../../vault/k3s.yml"
+    k3s_vault_file: "{{ playbook_dir }}/../../vault/k3s/api.yml"
     k3s_token_account: ansible
     k3s_token_namespace: kube-system
   tasks:
-    - name: vault/k3s.yml があるか確認する
+    - name: vault/k3s/api.yml があるか確認する
       ansible.builtin.stat:
         path: "{{ k3s_vault_file }}"
       delegate_to: localhost
       become: false
       register: __k3s_token_vault
 
-    - name: vault/k3s.yml の既存の値を読む
+    - name: vault/k3s/api.yml の既存の値を読む
       ansible.builtin.include_vars:
         file: "{{ k3s_vault_file }}"
       register: __k3s_vault_loaded
@@ -89,7 +88,7 @@
           changed_when: false
           no_log: true
 
-        - name: vault/k3s.yml へ書き足す
+        - name: vault/k3s/api.yml へ書き足す
           ansible.builtin.include_tasks: tasks/vault_k3s_write.yml
           vars:
             k3s_vault_values:

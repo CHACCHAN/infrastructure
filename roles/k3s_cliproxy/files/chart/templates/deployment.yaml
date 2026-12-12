@@ -63,7 +63,9 @@ spec:
               fi
               export HOME=/work/agy-install
               mkdir -p "$HOME"
-              curl -fsSL "$AGY_INSTALL_URL" | bash -s -- --dir /agy-bin
+              curl -fsSL "$AGY_INSTALL_URL" -o "$HOME/install.sh"
+              bash "$HOME/install.sh" --dir /agy-bin
+              test -x /agy-bin/agy
               rm -rf "$HOME"
           securityContext:
             {{- toYaml .Values.securityContext | nindent 12 }}

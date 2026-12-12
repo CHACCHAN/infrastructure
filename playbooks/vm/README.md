@@ -14,7 +14,7 @@ VM の中を SSH で設定する。VM の作成は [playbooks/pve](../pve/README
 
 - `playbooks/pve/provision.yml` で VM が作られ、起動している。
 - 開発マシンから VM へ、SSH(22)で届く(VLAN をまたぐ経路がルータで通っている)。
-- `vault/ssh.yml` に秘密鍵があり、対の公開鍵が `inventory/group_vars/all/ssh.yml` にある([vault/README.md](../../vault/README.md))。
+- `vault/ssh/service.yml` に秘密鍵があり、対の公開鍵が `inventory/group_vars/all/ssh.yml` にある([vault/README.md](../../vault/README.md))。
 
 ## ディスクを拡張する
 
@@ -37,4 +37,6 @@ ansible-playbook --syntax-check playbooks/vm/k3s.yml
 ## 注意
 
 - `playbooks/vm/` の playbook を同時に複数実行しない(実行の初めに、ほかの実行の秘密鍵まで消すため)。
-- `k3s.yml` は、1台ずつ(グループの先頭から)実行する。先に `playbooks/utils/k3s_cluster_token.yml` で、クラスタのトークンを `vault/k3s.yml` に入れておく([vm_k3s](../../roles/vm_k3s/README.md))。
+- `k3s.yml` は、1台ずつ(グループの先頭から)実行する。先に `playbooks/utils/k3s_cluster_token.yml` で、クラスタのトークンを `vault/k3s/cluster.yml` に入れておく([vm_k3s](../../roles/vm_k3s/README.md))。
+
+- 新規構築時だけ [トークン作成手順](../utils/README.md#k3s_cluster_tokenyml) に沿って `-l k3s01 -e k3s_init_confirm=k3s01` を指定する。通常更新では確認値を付けない。再起動保留時は [vm_k3s の注意点](../../roles/vm_k3s/README.md#注意) を参照する。

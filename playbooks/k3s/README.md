@@ -35,7 +35,7 @@ k3s のクラスタ内アプリを、Helm で宣言どおりにする。kubeconf
 ## 前提
 
 - k3s が動いている([playbooks/vm](../vm/README.md))。
-- `vault/k3s.yml` にトークンと認証局の証明書がある。無ければ、先に [playbooks/utils](../utils/README.md) の `k3s_token.yml` を実行する。
+- `vault/k3s/api.yml` にトークンと認証局の証明書がある。無ければ、先に [playbooks/utils](../utils/README.md) の `k3s_token.yml` を実行する。
 - アプリごとの前提は、各ロールの README に書く。
 - 開発マシンから API の VIP(`172.16.<vlan>.<k3s_api_vip_id>`、6443)に届く。
 
@@ -43,4 +43,6 @@ k3s のクラスタ内アプリを、Helm で宣言どおりにする。kubeconf
 
 [ansible-new-role](../../.agents/skills/ansible-new-role/SKILL.md)とリポジトリの規約に従い、`k3s_<app>` ロールを作る。ロールは [k3s](../../roles/k3s/README.md) を `include_role` で呼ぶだけにし、チャートとバージョンを `defaults/main.yml` に、values の基本値を `vars/main.yml` に書く。playbook は `metallb.yml` と同じ形にする。
 
-`litellm_manage.yml` は例外として Kubernetes API と `vault/k3s.yml` を使わず、LiteLLM の管理 API と必要な Vault だけを使う。キーの設定は [inventory/group_vars/litellm.yml](../../inventory/group_vars/litellm.yml) で編集し、`--check --diff` で変更対象の論理名と項目名を確認してから適用する。
+`litellm_manage.yml` は例外として Kubernetes API と `vault/k3s/api.yml` を使わず、LiteLLM の管理 API と必要な Vault だけを使う。キーの設定は [inventory/group_vars/litellm.yml](../../inventory/group_vars/litellm.yml) で編集し、`--check --diff` で変更対象の論理名と項目名を確認してから適用する。
+
+[障害復旧と復元試験](../../docs/recovery.md)に、認証停止時の管理経路、DB とファイルの復元、全損時の作業順をまとめている。

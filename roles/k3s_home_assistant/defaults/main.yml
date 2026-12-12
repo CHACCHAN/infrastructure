@@ -25,7 +25,7 @@ home_assistant_go2rtc_api_port: 1984
 home_assistant_webrtc_port: 8555
 # WebRTC の LoadBalancer が使う MetalLB のプール(k3s_metallb の metallb_extra_pools)
 home_assistant_webrtc_pool: home-assistant-webrtc
-# 緊急用の管理者(最初のオンボーディングで作る。パスワードは vault/home_assistant.yml)
+# 緊急用の管理者(最初のオンボーディングで作る。パスワードは vault/home_assistant/service.yml)
 home_assistant_admin_user: admin
 home_assistant_admin_name: Admin
 home_assistant_language: ja

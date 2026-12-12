@@ -1,5 +1,5 @@
 # SSH の秘密鍵(vault_ssh_private_key)を、実行の間だけ tmpfs に置き、接続に使う。
-# 呼び出す playbook が vault/ssh.yml を読み込んでいること。終わりに ssh_key_close.yml で消す。
+# 呼び出す playbook が vault/ssh/service.yml を読み込んでいること。終わりに ssh_key_close.yml で消す。
 ---
 # 消せなかったときのために、前回の分も消す。
 - name: SSH 秘密鍵の置き場から前回の残りを探す
@@ -33,6 +33,7 @@
   delegate_to: localhost
   become: false
   run_once: true
+  changed_when: false
   # 開発マシンの /dev/shm だけを触るため、チェックモードでも行う(接続に鍵が要る)
   check_mode: false
   register: __vm_ssh_key_file
@@ -45,6 +46,7 @@
   delegate_to: localhost
   become: false
   run_once: true
+  changed_when: false
   # 開発マシンの /dev/shm だけを触るため、チェックモードでも行う(接続に鍵が要る)
   check_mode: false
   no_log: true

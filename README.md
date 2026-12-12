@@ -31,12 +31,13 @@
 │   ├── k3s/                 クラスタ内アプリ(API トークン)
 │   └── utils/               単発ツール(REST API・SSH)
 ├── roles/                   ロール(ドメイン接頭辞: pve / vm / k3s)
-├── filter_plugins/          Ansible のフィルター(LiteLLM の仮想キーの差分計算)
-├── tests/                   フィルターと LiteLLM のキー操作の単体テスト(模擬 API)
-├── vault/                   暗号化した秘密情報(1ファイル1用途)
+├── filter_plugins/          Ansible のフィルター(ネットワークの検証、LiteLLM の仮想キーの差分計算)
+├── tests/                   ロール・インベントリ・模擬 API のローカルテスト
+├── vault/                   暗号化した秘密情報(<サービス>/<用途>.yml)
 └── docs/
     ├── README.md            案内(領域ごとの使い方と設計)
     ├── conventions.md       規約(命名・変数の層・冪等性・Vault・ドキュメント)
+    ├── recovery.md          障害復旧と復元試験
     └── design/              設計(network / k3s / pve / hermes / hardware / vault)
 ```
 

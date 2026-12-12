@@ -62,7 +62,7 @@ argument_specs:
         type: str
         required: true
         no_log: true
-        description: "緊急用の管理者のパスワード(vault/home_assistant.yml)"
+        description: "緊急用の管理者のパスワード(vault/home_assistant/service.yml)"
       home_assistant_language:
         type: str
         description: "緊急用の管理者の言語"

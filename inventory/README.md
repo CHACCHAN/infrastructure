@@ -25,6 +25,8 @@
 
 ## 確かめる
 
+VM 作成前に全 VLAN のホスト ID と k3s の `k3s_*_vip_id` を照合する。追加時は `python -m unittest discover -s tests -p test_network.py` で範囲と衝突をローカルでも検査できる。
+
 ```sh
 ansible-inventory --graph                                        # 警告が出ないこと
 ansible k3s01 -c local -m ansible.builtin.debug -a 'var=vmid'    # 導出された値(vmid、ansible_host、gateway)

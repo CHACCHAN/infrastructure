@@ -8,7 +8,7 @@
 
 - Proxmox VE 9 系。ノードは pve01〜pve03(`172.16.10.1`〜`.3`)で、クラスタを組んでいる。
 - API は、操作する VM(テンプレート)を置くノード自身へ接続する(`https://<ノードのIP>:8006`)。API のトークンはクラスタで共通のため、どのノードでも通る。1台が止まっても、ほかのノードの VM は操作できる。
-- API のトークンは `vault/proxmox.yml`(`vault_proxmox_token_id`・`vault_proxmox_token_secret`)に置く。
+- API のトークンは `vault/proxmox/service.yml`(`vault_proxmox_token_id`・`vault_proxmox_token_secret`)に置く。
 - 証明書は自己署名。
 
 ### ネットワーク
@@ -38,6 +38,7 @@ VM は層に分けて作る。Ansible が持つのは、器(テンプレート)�
 
 - テンプレートは OS の器だけを持ち、個体の値は持たない。個体の値は、クローンするときに渡す。
 - 値は、変数の層([conventions.md](../conventions.md))で決まる。ホストは `vlan`・`id`・`node` と、既定値との差分だけを書く。
+- Proxmox API に接続する前に全ホストと VIP の ID を[ネットワークの規則](network.md)で検査する。
 - VM の CPU の種類の既定は `x86-64-v3`(AVX2 まで)。全ノードが対応していて、移した先のノードでも同じ命令セットで動く。
 
 ### VM テンプレート
@@ -50,7 +51,7 @@ VM は層に分けて作る。Ansible が持つのは、器(テンプレート)�
 ### SSH 鍵
 
 - ラボ専用の ed25519 の鍵ペアを1つ使う。開発マシンの `~/.ssh` には依存しない。
-- 秘密鍵は `vault/ssh.yml`(`vault_ssh_private_key`)、公開鍵は `inventory/group_vars/all/ssh.yml`(`pve_vm_ssh_pubkeys`)に置く。公開鍵はリストなので、個人の鍵を足せる。
+- 秘密鍵は `vault/ssh/service.yml`(`vault_ssh_private_key`)、公開鍵は `inventory/group_vars/all/ssh.yml`(`pve_vm_ssh_pubkeys`)に置く。公開鍵はリストなので、個人の鍵を足せる。
 - `playbooks/vm/` は、実行の間だけ秘密鍵を `/dev/shm` に書き出し、終わると消す。
 - VM に入るユーザーは、cloud イメージが作る `debian`(グループ変数 `ansible_user`)。
 

@@ -16,7 +16,7 @@ CLIProxyAPI(Codex・Claude Code などの CLI の OAuth の認証情報を、Ope
 ## 管理画面
 
 1. `https://<cliproxy_host>/management.html` を開くと、Authentik のログインに送られる(グループ `admins` のメンバーだけが通る)。
-2. 続いて管理画面が管理キーを求める。管理キーは `vault_cliproxy_management_password`(`ansible-vault view vault/cliproxy.yml`)。
+2. 続いて管理画面が管理キーを求める。管理キーは `vault_cliproxy_management_password`(`ansible-vault view vault/cliproxy/service.yml`)。
 3. プロバイダーの OAuth のログインは、管理画面から始める。プロバイダーはブラウザを `localhost` のコールバックへ戻すため、そのページは開けない。アドレスバーの URL を管理画面に貼り付けて完了する。
 
 Authentik が使えないときは、k3s01 に SSH で入り、`sudo k3s kubectl port-forward -n cliproxy svc/cliproxy 8317:8317` を実行する。開発マシンから `ssh -L 8317:localhost:8317` でつなぎ、`http://localhost:8317/management.html` を開く(kubeconfig を開発マシンに置かないため)。
@@ -24,7 +24,7 @@ Authentik が使えないときは、k3s01 に SSH で入り、`sudo k3s kubectl
 ## API
 
 - API は、クラスタ内の Service(`http://cliproxy.cliproxy.svc.cluster.local:8317/v1`。OpenAI 互換)からだけ使う。LAN のクライアントは、LiteLLM を経由して使う。
-- 公開ホスト名(`<cliproxy_host>`)は、すべてのパスが認証プロキシを通る。外から使えるのは管理画面だけ。
+- LAN の Ingress は `/management.html`、[管理 API](https://github.com/router-for-me/CLIProxyAPI/blob/main/docs/management-api-v8.md)(`/v8/management` と互換用の `/v0/management`)、認証用の `/outpost.goauthentik.io` に限る。すべて認証プロキシを通す。更新後は管理画面の再ログインと、推論 API への経路がないことを確認する。
 - Pod が受ける通信は、同じ namespace、Traefik、インベントリの `helm_network_policies` の `cliproxy` に挙げた namespace(LiteLLM)に絞る。
 - クライアントは、API キー(初期値は `vault_cliproxy_api_keys`)で認証する。
 
@@ -36,7 +36,7 @@ Authentik が使えないときは、k3s01 に SSH で入り、`sudo k3s kubectl
 
 ## Antigravity CLI (`agy`)
 
-- `cliproxy_agy_enabled: true` のとき、Debian ベース(`curl` 付き)の `initContainer` が、作業ディレクトリ(`/work/agy-workdir`)を用意し、PVC 内に `/root/.local/bin/agy` が無い場合だけ公式のインストールスクリプト(`cliproxy_agy_install_url`)で `agy` を導入する。
+- `cliproxy_agy_enabled: true` のとき、Debian ベース(`curl` 付き)の `initContainer` が、作業ディレクトリ(`/work/agy-workdir`)を用意し、PVC 内に `/root/.local/bin/agy` が無い場合だけ公式のインストールスクリプト(`cliproxy_agy_install_url`)で `agy` を導入する。スクリプトの取得・実行・実行ファイルの確認のどれかに失敗すると初期化を中断する。
 - `cliproxy` コンテナでは `/root/.local/bin` を `PATH` の先頭に加え、`/root/.local/bin`(バイナリ)・`/root/.gemini`(既定の設定と認証)・`/root/.agy-accounts`(`cliproxy-antigravity` の複数アカウントのホーム)・`/root/.config`(プラグインのユーザー設定と署名鍵)を Longhorn のボリュームに保持する。
 - `cliproxy-antigravity` プラグインの `workdir` には、設定ファイルやプラグインのある `/CLIProxyAPI` を避け、空の作業ディレクトリ(`/work/agy-workdir`)を指定する(`dangerously_skip_permissions` は `false` のままにする)。
 

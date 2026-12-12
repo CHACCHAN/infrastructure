@@ -2,8 +2,12 @@
 # Tunnel 専用の入口の経路にはミドルウェアが掛からないため、認証プロキシで守る画面を外部に出さない
 - name: 外部に公開する経路に、ミドルウェアを指定していないことを確認する
   ansible.builtin.assert:
-    that: not (helm_ingress.tunnel | default(false) | bool and helm_ingress.middlewares | default([]) | length > 0)
-    fail_msg: "helm_ingress.tunnel と helm_ingress.middlewares は、同時に指定できません"
+    that:
+      - not (helm_ingress.tunnel | default(false) | bool and helm_ingress.middlewares | default([]) | length > 0)
+      - helm_ingress.paths is not defined or not (helm_ingress.tunnel | default(false) | bool)
+      - helm_ingress.paths | default(['/']) | length > 0
+      - helm_ingress.paths | default([]) | reject('match', '^/[A-Za-z0-9._~/-]+$') | list | length == 0
+    fail_msg: "LAN 専用の paths は空でないパスのリストです。paths や middlewares と tunnel は併用できません"
     quiet: true
 
 - name: 各経路の公開条件を確認する
@@ -46,6 +50,19 @@
     that: helm_chart | length == 0 or helm_chart_version | length > 0
     fail_msg: "helm_chart を指定したときは、helm_chart_version も指定してください"
     quiet: true
+
+# k8s モジュールは一括適用時に空の辞書を読み飛ばすため、接続前に全件を検証する。
+- name: helm_secrets の各要素が metadata.name を持つ Secret であることを確認する
+  ansible.builtin.assert:
+    that:
+      - __helm_secret.kind | default('') == 'Secret'
+      - __helm_secret.metadata.name | default(none) is string
+      - __helm_secret.metadata.name | trim | length > 0
+    quiet: true
+  loop: "{{ helm_secrets }}"
+  loop_control:
+    loop_var: __helm_secret
+  no_log: true
 
 - name: Kubernetes API へ接続して適用する
   block:
@@ -98,9 +115,7 @@
                  | map('list') | select | list | length }}
           when: helm_min_ready_nodes | int > 0
 
-        # リリースが参照する Secret を、Pod が起動する前に用意する。値はログに出さない。
-        # チャートを使わないとき(helm_chart が空)は、Helm が namespace を作らないため、ここで作る。
-        - name: Secret とマニフェストを置く namespace を作る
+        - name: 通信制限と Secret を置く namespace を作る
           kubernetes.core.k8s:
             definition:
               apiVersion: v1
@@ -108,21 +123,32 @@
               metadata:
                 name: "{{ helm_namespace }}"
             state: present
-          when: (helm_secrets | length > 0 or helm_chart | length == 0) and helm_create_namespace
+          when:
+            - helm_create_namespace | bool
+            - helm_secrets | length > 0 or helm_chart | length == 0 or __helm_early_policies | length > 0
           register: __helm_namespace
 
-        # 定義にないキー・ラベル・アノテーションを残さず、Secret を宣言どおりにする
-        - name: リリースの前に Secret を適用する
+        # 初回起動や Helm の失敗時にも、送受信の制限を先に用意する。
+        - name: Pod の起動前に NetworkPolicy を適用する
           kubernetes.core.k8s:
             definition: "{{ item }}"
             state: present
-            force: true
-          loop: "{{ helm_secrets }}"
+          loop: "{{ __helm_early_policies }}"
           loop_control:
             label: "{{ item.metadata.name }}"
-          no_log: true
-          # --check で namespace がまだ無いときは、Secret を検証できない
           when: not (ansible_check_mode and __helm_namespace is changed)
+
+        # リリース内で API クライアントを共有し、各 Secret を宣言どおりに置き換える。
+        - name: リリースの前に Secret をまとめて適用する
+          kubernetes.core.k8s:
+            definition: "{{ helm_secrets }}"
+            state: present
+            force: true
+          no_log: true
+          when:
+            - helm_secrets | length > 0
+            # --check で namespace がまだ無いときは、Secret を検証できない
+            - not (ansible_check_mode and __helm_namespace is changed)
 
         - name: Helm のリリースを適用する
           kubernetes.core.helm:
@@ -147,7 +173,7 @@
           kubernetes.core.k8s:
             definition: "{{ item }}"
             state: present
-          loop: "{{ helm_manifests + __helm_ingress_manifests }}"
+          loop: "{{ (helm_manifests | rejectattr('kind', 'equalto', 'NetworkPolicy') | list) + __helm_ingress_manifests }}"
           loop_control:
             label: "{{ item.kind }}/{{ item.metadata.name }}"
           register: __helm_manifest
@@ -164,11 +190,13 @@
             - helm_ingress | length > 0
             - not (ansible_check_mode and (__helm_release is changed or __helm_namespace is changed))
 
-        - name: Pod が受ける通信を絞る NetworkPolicy を適用する
+        - name: 受信制限を外す場合だけ適用完了後に NetworkPolicy を消す
           kubernetes.core.k8s:
             definition: "{{ __helm_network_policy_manifest }}"
-            state: "{{ 'present' if helm_network_policy | bool else 'absent' }}"
-          when: not (ansible_check_mode and (__helm_release is changed or __helm_namespace is changed))
+            state: absent
+          when:
+            - not helm_network_policy | bool
+            - not (ansible_check_mode and (__helm_release is changed or __helm_namespace is changed))
   always:
     - name: 認証局の証明書を消す
       ansible.builtin.file:

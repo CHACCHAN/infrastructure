@@ -13,7 +13,7 @@
     cliproxy_management_password: "{{ vault_cliproxy_management_password }}"
     cliproxy_api_keys: "{{ vault_cliproxy_api_keys }}"
   vars_files:
-    - "{{ playbook_dir }}/../../vault/k3s.yml"
-    - "{{ playbook_dir }}/../../vault/cliproxy.yml"
+    - "{{ playbook_dir }}/../../vault/k3s/api.yml"
+    - "{{ playbook_dir }}/../../vault/cliproxy/service.yml"
   roles:
     - k3s_cliproxy

@@ -11,8 +11,8 @@
     litellm_master_key: "{{ vault_litellm_master_key }}"
     litellm_key_material: "{{ vault_litellm_key_material }}"
   vars_files:
-    - "{{ playbook_dir }}/../../vault/litellm.yml"
-    - "{{ playbook_dir }}/../../vault/litellm_keys.yml"
+    - "{{ playbook_dir }}/../../vault/litellm/service.yml"
+    - "{{ playbook_dir }}/../../vault/litellm/keys.yml"
   tasks:
     - name: inventory のキー宣言を確認する
       ansible.builtin.assert:

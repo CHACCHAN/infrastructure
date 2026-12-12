@@ -7,16 +7,26 @@
       - k3s_cluster_token | length > 0
       - __k3s_is_init | bool or k3s_cluster_token is search('^K10[0-9a-f]+::server:.+')
     fail_msg: >-
-      グループ変数 vlan と、クラスタのトークン(vault/k3s.yml の vault_k3s_cluster_token)が必要です。アーキテクチャは x86_64 だけに対応します。
+      グループ変数 vlan と、クラスタのトークン(vault/k3s/cluster.yml の vault_k3s_cluster_token)が必要です。アーキテクチャは x86_64 だけに対応します。
       参加するホストには、認証局のハッシュを含むトークン(K10…::server:…)が要ります。先頭のホストを構築したあとに playbooks/utils/k3s_cluster_token.yml を実行してください。
     quiet: true
 
 # 先頭のホストを作り直したとき、動いているクラスタとは別のクラスタを作らないようにする。
-- name: 先頭のホストに、クラスタのデータがあるか確認する
+- name: ノードに組み込み etcd のデータがあるか確認する
   ansible.builtin.stat:
-    path: "{{ __k3s_data_dir }}"
+    path: "{{ __k3s_etcd_db }}"
+    get_checksum: false
+    get_mime: false
   register: __k3s_data
-  when: __k3s_is_init | bool
+
+- name: 新規クラスタを作るときだけ先頭のホスト名で確認する
+  ansible.builtin.assert:
+    that: k3s_init_confirm == inventory_hostname
+    fail_msg: >-
+      etcd のデータがありません。新規構築のときだけ -e k3s_init_confirm={{ inventory_hostname }} を渡してください。
+      既存クラスタへの再参加は roles/vm_k3s/README.md を確認してください。
+    quiet: true
+  when: __k3s_is_init | bool and not __k3s_data.stat.exists
 
 - name: 先頭のホストにデータが無いとき、API の VIP が応答しないか確認する
   ansible.builtin.wait_for:
@@ -50,7 +60,7 @@
     that: >-
       __k3s_server_token.content | b64decode | trim | regex_replace('^.*::server:', '') == __k3s_token_value
     fail_msg: >-
-      vault/k3s.yml の vault_k3s_cluster_token が、{{ inventory_hostname }} で動いているクラスタのトークンと違います。
+      vault/k3s/cluster.yml の vault_k3s_cluster_token が、{{ inventory_hostname }} で動いているクラスタのトークンと違います。
       playbooks/utils/k3s_cluster_token.yml で vault の値を合わせてください。
     quiet: true
   when: __k3s_is_init | bool and __k3s_data.stat.exists
@@ -72,7 +82,7 @@
   ansible.builtin.assert:
     that: __k3s_cacerts.content | hash('sha256') == __k3s_token_ca_hash
     fail_msg: >-
-      API の VIP({{ __k3s_api_vip }})の認証局が、vault/k3s.yml の vault_k3s_cluster_token のハッシュと違います。
+      API の VIP({{ __k3s_api_vip }})の認証局が、vault/k3s/cluster.yml の vault_k3s_cluster_token のハッシュと違います。
       クラスタを作り直したときは、playbooks/utils/k3s_cluster_token.yml で vault の値を更新してください。
     quiet: true
   when: not __k3s_is_init | bool

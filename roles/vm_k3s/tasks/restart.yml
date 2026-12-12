@@ -1,0 +1,62 @@
+---
+- name: ユニットを読み直して k3s が起動中か確認する
+  ansible.builtin.systemd_service:
+    name: k3s
+    daemon_reload: true
+  register: __k3s_service_state
+  failed_when: __k3s_service_state.status.ActiveState | default('') not in ['active', 'inactive', 'failed']
+
+# 停止中のサービスの起動や新しいサーバーの参加を妨げない。
+- name: 稼働中のサーバーを外しても過半数を維持できるか確認する
+  when: __k3s_service_state.status.ActiveState == 'active'
+  environment:
+    ETCDCTL_API: "3"
+    ETCDCTL_CACERT: /var/lib/rancher/k3s/server/tls/etcd/server-ca.crt
+    ETCDCTL_CERT: /var/lib/rancher/k3s/server/tls/etcd/client.crt
+    ETCDCTL_KEY: /var/lib/rancher/k3s/server/tls/etcd/client.key
+  vars:
+    __k3s_members: "{{ (__k3s_member_list.stdout | from_json).members }}"
+    __k3s_endpoints: "{{ __k3s_members | map(attribute='clientURLs') | flatten }}"
+    __k3s_self: "https://{{ ansible_host }}:2379"
+    __k3s_peers: "{{ __k3s_endpoints | difference([__k3s_self]) }}"
+  block:
+    - name: ローカルの etcd から現在のメンバーを取得する
+      ansible.builtin.command: etcdctl --endpoints=https://127.0.0.1:2379 member list --write-out=json
+      register: __k3s_member_list
+      changed_when: false
+      check_mode: false
+
+    - name: 投票権を持つメンバーと接続先が一対一で、対象以外に過半数があることを確認する
+      ansible.builtin.assert:
+        that:
+          - __k3s_members | length > 0
+          - __k3s_members | selectattr('isLearner', 'defined') | selectattr('isLearner') | list | length == 0
+          - __k3s_members | map(attribute='clientURLs') | map('length') | unique | list == [1]
+          - __k3s_endpoints | unique | length == __k3s_members | length
+          - __k3s_self in __k3s_endpoints
+          - >-
+            (__k3s_members | length == 1 and groups['k3s'] | length == 1) or
+            (__k3s_peers | length > (__k3s_members | length // 2))
+        quiet: true
+        fail_msg: etcd のメンバー構成を確認できないか、再起動中に過半数を維持できません。再起動を保留します。
+
+    - name: 残るすべての etcd メンバーが正常に応答することを確認する
+      ansible.builtin.command:
+        argv:
+          - etcdctl
+          - "--endpoints={{ __k3s_peers | join(',') }}"
+          - endpoint
+          - health
+      when: __k3s_peers | length > 0
+      changed_when: false
+      check_mode: false
+
+- name: k3s に変更を反映する
+  ansible.builtin.systemd_service:
+    name: k3s
+    state: "{{ 'restarted' if __k3s_service_state.status.ActiveState == 'active' else 'started' }}"
+
+- name: 再起動済みの印を消す
+  ansible.builtin.file:
+    path: "{{ __k3s_restart_pending }}"
+    state: absent

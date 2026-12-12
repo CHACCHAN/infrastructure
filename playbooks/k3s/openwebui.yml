@@ -15,7 +15,8 @@
     openwebui_secret_key: "{{ vault_openwebui_secret_key }}"
     openwebui_admin_password: "{{ vault_openwebui_admin_password }}"
   vars_files:
-    - "{{ playbook_dir }}/../../vault/k3s.yml"
-    - "{{ playbook_dir }}/../../vault/openwebui.yml"
+    - "{{ playbook_dir }}/../../vault/k3s/api.yml"
+    - "{{ playbook_dir }}/../../vault/openwebui/service.yml"
+    - "{{ playbook_dir }}/../../vault/openwebui/oidc.yml"
   roles:
     - k3s_openwebui

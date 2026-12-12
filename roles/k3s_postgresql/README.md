@@ -16,6 +16,8 @@ DB を使うアプリのロール(`k3s_authentik`・`k3s_openwebui`・`k3s_litel
 
 DB はアプリと別の namespace(`<アプリの namespace>-db`)に置く。Pod が受ける通信は、インベントリの `helm_network_policies` に、その namespace をキーにして挙げた namespace(オペレーターの `cnpg-system` と、DB を使うアプリ)に絞る(NetworkPolicy)。アプリの namespace の NetworkPolicy は Traefik などからも受けるため、同じ namespace に置くと DB にも届いてしまう。
 
-スーパーユーザーのアクセスは無効。インスタンスが1つのときは、PodDisruptionBudget を置かない(ノードの退避を止めないため)。バックアップは設定していない(NAS の構築後に設計する)。
+スーパーユーザーのアクセスは無効。インスタンスが1つのときは、PodDisruptionBudget を置かない(ノードの退避を止めないため)。ボリュームは Longhorn が TrueNAS へ日次で保存する。CloudNativePG 独自の時点指定復旧は設定していない。
 
 DB を消すときは、アプリと別に、DB の namespace も [k3s_app_remove](../../playbooks/utils/README.md) で消す。
+
+[障害復旧と復元試験](../../docs/recovery.md)に、認証停止時の管理経路、DB とファイルの復元、全損時の作業順をまとめている。

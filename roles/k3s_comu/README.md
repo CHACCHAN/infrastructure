@@ -9,10 +9,10 @@
 前提:
 
 - CloudNativePG のオペレーターと Longhorn が入っている(専用の PostgreSQL)。
-- LiveKit が入っている(`playbooks/k3s/livekit.yml`)。comu は LiveKit と同じ API の鍵(`vault/livekit.yml`)を使う。
+- LiveKit が入っている(`playbooks/k3s/livekit.yml`)。comu は LiveKit と同じ API の鍵(`vault/livekit/service.yml`)を使う。
 - Authentik の OIDC クライアント `comu`(`playbooks/k3s/authentik.yml`)。
-- Home Assistant が入っていて(`playbooks/k3s/home_assistant.yml`)、長期のアクセストークン `vault_home_assistant_api_token`(`vault/home_assistant.yml`)がある。comu の api は、クラスタ内の Service で Home Assistant につなぎ、天気・ニュース・カメラを使う。
-- LiteLLM の仮想キー(`comu`)を発行済みで、`vault/comu.yml` の `vault_comu_llm_api_key` に控え、`helm_network_policies.litellm` に `comu` を含めて `playbooks/k3s/litellm.yml` を適用している。
+- Home Assistant が入っていて(`playbooks/k3s/home_assistant.yml`)、長期のアクセストークン `vault_home_assistant_api_token`(`vault/home_assistant/service.yml`)がある。comu の api は、クラスタ内の Service で Home Assistant につなぎ、天気・ニュース・カメラを使う。
+- LiteLLM の仮想キー(`comu`)を発行済みで、`vault/comu/service.yml` の `vault_comu_llm_api_key` に控え、`helm_network_policies.litellm` に `comu` を含めて `playbooks/k3s/litellm.yml` を適用している。
 
 ## 処理の流れ
 

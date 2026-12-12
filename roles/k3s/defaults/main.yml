@@ -1,6 +1,6 @@
 # k3s のクラスタへ Helm のリリースを適用する共通処理の既定値。
 # 変数名は helm_*(vm_k3s の k3s_* と衝突しないため。docs/conventions.md)。
-# 接続のトークン(helm_api_token)と認証局の証明書(helm_ca_cert)は、vault/k3s.yml から playbook が渡す。
+# 接続のトークン(helm_api_token)と認証局の証明書(helm_ca_cert)は、vault/k3s/api.yml から playbook が渡す。
 ---
 # Kubernetes API の URL。VIP は、インベントリの vlan と k3s_api_vip_id から導出する
 helm_api_host: "https://172.16.{{ vlan }}.{{ k3s_api_vip_id }}:6443"
@@ -16,7 +16,7 @@ helm_create_namespace: true
 helm_values: {}
 # リリースの適用前に適用する Secret(辞書のリスト)。値は data に base64 で書く(stringData は毎回差分になる)。ログには出さない
 helm_secrets: []
-# リリースの適用後に、続けて適用する Kubernetes のマニフェスト(辞書のリスト)
+# Kubernetes の追加マニフェスト。NetworkPolicy は Helm の前、ほかは後に置く。
 helm_manifests: []
 # Helm の実行結果(values を含む)をログに出さない。values に秘密値を渡すアプリで true にする
 helm_no_log: false

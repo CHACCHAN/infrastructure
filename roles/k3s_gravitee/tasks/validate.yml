@@ -18,6 +18,6 @@
       - gravitee_user_reference_secret is match('^[A-Za-z0-9]{32}$')
       - gravitee_oidc_client_secret | length >= 24
       - gravitee_db_password | length >= 24
-    fail_msg: "vault/gravitee.yml の秘密情報の形式を確認してください"
+    fail_msg: "vault/gravitee/service.yml と vault/gravitee/oidc.yml の秘密情報の形式を確認してください"
     quiet: true
   no_log: true

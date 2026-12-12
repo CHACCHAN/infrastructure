@@ -9,8 +9,8 @@
   gather_facts: false
   become: true
   vars_files:
-    - "{{ playbook_dir }}/../../vault/ssh.yml"
-    - "{{ playbook_dir }}/../../vault/k3s.yml"
+    - "{{ playbook_dir }}/../../vault/ssh/service.yml"
+    - "{{ playbook_dir }}/../../vault/k3s/cluster.yml"
   vars:
     k3s_cluster_token: "{{ vault_k3s_cluster_token | default('') }}"
   tasks:
@@ -29,8 +29,12 @@
           ansible.builtin.include_role:
             name: vm
 
-        - name: ファクトを集める
+        - name: k3s のアーキテクチャ確認と kube-vip のインターフェース選択に使うファクトを集める
           ansible.builtin.setup:
+            gather_subset: ["!all", "!min", "platform", "network"]
+            filter:
+              - ansible_architecture
+              - ansible_default_ipv4
 
         - name: k3s を構築する
           ansible.builtin.include_role:

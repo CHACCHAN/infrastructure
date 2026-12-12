@@ -68,7 +68,7 @@ VLAN・ID・VMID・IP の規則は [design/network.md](design/network.md) に書
 
 ## 秘密情報
 
-- 秘密情報は `vault/*.yml` に暗号化して置く。ファイル名はサービス名にする(`vault/proxmox.yml`)。同じサービスでも読み込む用途が異なる管理データは `<サービス>_<用途>.yml` に分ける(`vault/litellm_keys.yml`)。パスワードは1つを共有する(`ANSIBLE_VAULT_PASSWORD_FILE`)。
+- 秘密情報は `vault/<サービス>/<用途>.yml` に暗号化して置く。必要なファイルだけを指定する([Vault の設計](design/vault.md))。パスワードは1つを共有する(`ANSIBLE_VAULT_PASSWORD_FILE`)。
 - vault は、必要な playbook だけが `vars_files` で明示的に読み込む。`group_vars` には置かない(秘密を必要な playbook にだけ渡すため)。
 - SSH の秘密鍵も `vault/` に暗号化して置く(開発マシンの `~/.ssh` に依存しない)。
 - vault のパスワードは、開発マシン以外にも控えを持つ(パスワードマネージャなど)。失うと vault は復号できない。
@@ -94,4 +94,4 @@ VLAN・ID・VMID・IP の規則は [design/network.md](design/network.md) に書
 ## Git
 
 - コミットメッセージは、`git log` の書き方に合わせた日本語の1行にする。
-- `vault/*.yml` は `.gitattributes` で `-text -diff -merge` にしている。競合は、テキストをマージせず、再暗号化で解消する。
+- `vault/**/*.yml` は `.gitattributes` で `-text -diff -merge` にしている。競合は、テキストをマージせず、再暗号化で解消する。

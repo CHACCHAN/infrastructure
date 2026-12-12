@@ -4,6 +4,8 @@
 k3s_version: "v1.36.5+k3s1"
 # kube-vip のバージョン(Kubernetes API の VIP を持つ)
 k3s_kube_vip_version: "v1.2.4"
+# 新規クラスタの初期化を許可する先頭ホスト名。初回にだけ -e で渡す。
+k3s_init_confirm: ""
 # Kubernetes API の VIP のホスト部(k3s_api_vip_id)は、インベントリ(group_vars/k3s.yml)で宣言する
 # 無効にする k3s 内蔵のコンポーネント
 k3s_disable:

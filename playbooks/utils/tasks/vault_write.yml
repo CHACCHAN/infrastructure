@@ -10,6 +10,9 @@
 - name: 暗号化ファイルの保存先を確認する
   ansible.builtin.stat:
     path: "{{ __vault_write_file }}"
+    get_checksum: false
+    get_mime: false
+    get_attributes: false
   register: __vault_write_stat
 
 - name: 保存先が通常ファイルであることを確認する
@@ -46,7 +49,7 @@
       ansible.builtin.tempfile:
         state: file
         path: /dev/shm
-        prefix: ansible-litellm-vault-
+        prefix: ansible-vault-
       register: __vault_write_temp
 
     - name: 標準入力から暗号化する

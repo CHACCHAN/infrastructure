@@ -21,7 +21,7 @@
 
 | ファイル | 内容 |
 | --- | --- |
-| [design/vault.md](design/vault.md) | Vault の用途別分離と全サービスのフォルダ整理案 |
+| [design/vault.md](design/vault.md) | Vault の分割と参照範囲 |
 | [conventions.md](conventions.md) | 命名規則・変数の層・冪等性・Vault・バージョン管理 |
 
 ## 書き方
@@ -30,3 +30,5 @@
 - 決定が変わったら、関連するドキュメントと、そのディレクトリの `README.md` を同じ変更で更新する。
 - README には使い方だけを書き、設計の理由と未決は `docs/design/` に置く。変数の一覧は写さない(`defaults/main.yml` と `meta/argument_specs.yml` が唯一の置き場)。
 - 旧構成(`legacy/`)の値は、新しい構成の根拠として書かない。
+
+[障害復旧と復元試験](recovery.md)に、認証停止時の管理経路、DB とファイルの復元、全損時の作業順をまとめている。

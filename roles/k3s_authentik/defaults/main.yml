@@ -31,7 +31,7 @@ authentik_login_failure_exempt_networks:
 authentik_login_failure_expiry: 3600
 # MFA を登録していないユーザーに、ログインの途中で登録させる
 authentik_mfa_required: true
-# Google でのログインに使う OAuth クライアント(vault/authentik.yml)。client_id が空なら、Google でのログインを置かない
+# Google でのログインに使う OAuth クライアント(vault/authentik/google.yml)。client_id が空なら、Google でのログインを置かない
 authentik_google_client_id: ""
 authentik_google_client_secret: ""
 # Helm values の上書き(基本値へ再帰的に合成する)

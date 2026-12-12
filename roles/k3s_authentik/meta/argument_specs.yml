@@ -35,22 +35,22 @@ argument_specs:
         type: str
         required: true
         no_log: true
-        description: "DB の所有者のロールのパスワード(vault/authentik.yml)"
+        description: "DB の所有者のロールのパスワード(vault/authentik/service.yml)"
       authentik_secret_key:
         type: str
         required: true
         no_log: true
-        description: "Cookie の署名などに使う鍵(vault/authentik.yml。初回のあとは変えない)"
+        description: "Cookie の署名などに使う鍵(vault/authentik/service.yml。初回のあとは変えない)"
       authentik_bootstrap_password:
         type: str
         required: true
         no_log: true
-        description: "初期管理者 akadmin のパスワード(vault/authentik.yml。初回の作成にだけ使われる)"
+        description: "初期管理者 akadmin のパスワード(vault/authentik/service.yml。初回の作成にだけ使われる)"
       authentik_bootstrap_token:
         type: str
         required: true
         no_log: true
-        description: "初期管理者の API トークン(vault/authentik.yml。初回の作成にだけ使われる)"
+        description: "初期管理者の API トークン(vault/authentik/service.yml。初回の作成にだけ使われる)"
       authentik_oidc_clients:
         type: list
         elements: dict
@@ -144,11 +144,11 @@ argument_specs:
       authentik_google_client_id:
         type: str
         no_log: true
-        description: "Google でのログインに使う OAuth クライアントの client_id(vault/authentik.yml)。空なら、Google でのログインを置かない"
+        description: "Google でのログインに使う OAuth クライアントの client_id(vault/authentik/google.yml)。空なら、Google でのログインを置かない"
       authentik_google_client_secret:
         type: str
         no_log: true
-        description: "Google でのログインに使う OAuth クライアントの client_secret(vault/authentik.yml)"
+        description: "Google でのログインに使う OAuth クライアントの client_secret(vault/authentik/google.yml)"
       authentik_oidc_client_secrets:
         type: dict
         required: true

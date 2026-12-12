@@ -13,7 +13,7 @@
     nextcloud_db_password: "{{ vault_nextcloud_db_password }}"
     nextcloud_admin_password: "{{ vault_nextcloud_admin_password }}"
   vars_files:
-    - "{{ playbook_dir }}/../../vault/k3s.yml"
-    - "{{ playbook_dir }}/../../vault/nextcloud.yml"
+    - "{{ playbook_dir }}/../../vault/k3s/api.yml"
+    - "{{ playbook_dir }}/../../vault/nextcloud/service.yml"
   roles:
     - k3s_nextcloud

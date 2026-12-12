@@ -13,7 +13,7 @@
     livekit_api_key: "{{ vault_livekit_api_key }}"
     livekit_api_secret: "{{ vault_livekit_api_secret }}"
   vars_files:
-    - "{{ playbook_dir }}/../../vault/k3s.yml"
-    - "{{ playbook_dir }}/../../vault/livekit.yml"
+    - "{{ playbook_dir }}/../../vault/k3s/api.yml"
+    - "{{ playbook_dir }}/../../vault/livekit/service.yml"
   roles:
     - k3s_livekit

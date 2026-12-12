@@ -10,7 +10,7 @@
     ansible_remote_tmp: /dev/shm/ansible-litellm
     litellm_master_key: "{{ vault_litellm_master_key }}"
   vars_files:
-    - "{{ playbook_dir }}/../../vault/litellm.yml"
+    - "{{ playbook_dir }}/../../vault/litellm/service.yml"
   tasks:
     - name: キーを明示的に操作する
       ansible.builtin.include_role:

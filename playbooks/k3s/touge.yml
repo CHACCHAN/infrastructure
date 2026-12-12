@@ -17,7 +17,8 @@
     touge_oidc_client_secret: "{{ vault_touge_oidc_client_secret }}"
     touge_llm_api_key: "{{ vault_touge_llm_api_key }}"
   vars_files:
-    - "{{ playbook_dir }}/../../vault/k3s.yml"
-    - "{{ playbook_dir }}/../../vault/touge.yml"
+    - "{{ playbook_dir }}/../../vault/k3s/api.yml"
+    - "{{ playbook_dir }}/../../vault/touge/service.yml"
+    - "{{ playbook_dir }}/../../vault/touge/oidc.yml"
   roles:
     - k3s_touge

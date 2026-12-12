@@ -17,9 +17,10 @@
     comu_home_assistant_token: "{{ vault_home_assistant_api_token }}"
     comu_llm_api_key: "{{ vault_comu_llm_api_key }}"
   vars_files:
-    - "{{ playbook_dir }}/../../vault/k3s.yml"
-    - "{{ playbook_dir }}/../../vault/comu.yml"
-    - "{{ playbook_dir }}/../../vault/livekit.yml"
-    - "{{ playbook_dir }}/../../vault/home_assistant.yml"
+    - "{{ playbook_dir }}/../../vault/k3s/api.yml"
+    - "{{ playbook_dir }}/../../vault/comu/service.yml"
+    - "{{ playbook_dir }}/../../vault/comu/oidc.yml"
+    - "{{ playbook_dir }}/../../vault/livekit/service.yml"
+    - "{{ playbook_dir }}/../../vault/home_assistant/service.yml"
   roles:
     - k3s_comu

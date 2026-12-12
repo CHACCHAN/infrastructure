@@ -12,7 +12,7 @@ Authentik(IdP)を Helm で入れ、アプリの OIDC クライアント・SAML �
 
 [k3s](../k3s/README.md) ロールに、チャートと、設定の Secret(`authentik-config`)、Blueprint の ConfigMap を渡して適用する。
 
-- OIDC クライアントの `client_id` は slug と同じ。`client_secret` は、アプリ側の vault ファイル(`vault/openwebui.yml` など)の値を、Authentik の Blueprint と、アプリの Secret の両方に渡す。そのため、Authentik を先に完成させなくても、アプリを先に入れられる。
+- OIDC クライアントの `client_id` は slug と同じ。`client_secret` は、アプリ側の vault ファイル(`vault/openwebui/oidc.yml` など)の値を、Authentik の Blueprint と、アプリの Secret の両方に渡す。そのため、Authentik を先に完成させなくても、アプリを先に入れられる。
 - クライアントを足すときは、`authentik_oidc_clients` に足し、`playbooks/k3s/authentik.yml` の `authentik_oidc_client_secrets` に secret を足す。`offline_access: true` を付けたクライアントは、`offline_access` スコープと `refresh_token` グラントを許可する(有効期限やローテーションは Authentik の既定のまま)。
 - OIDC を持たず SAML だけを持つアプリ(`authentik_saml_apps`。現在は TrueCommand)には、SAML のプロバイダーとアプリケーションを置く。署名は Authentik の自己署名の証明書で、アプリにはメタデータの URL(`https://<authentik_host>/application/saml/<slug>/metadata/`)を渡す。アプリが読む属性は、`attributes` でユーザーの項目(`username`・`name`・`email`)から作る。使えるのは `access_groups` のどれかのメンバーだけ(アプリの側でグループを見られないため。グループが無い間は、誰も使えない)。
 - Blueprint は3つ(`oidc-clients`、認証プロキシの `forward-auth`、SAML の `saml-apps`)。Authentik が ConfigMap の変更を検知して適用する。playbook は適用の成否を見ないので、Authentik の画面(Customization → Blueprints)で `successful` を確かめる。
@@ -26,6 +26,8 @@ Authentik(IdP)を Helm で入れ、アプリの OIDC クライアント・SAML �
 
 ## 管理しないもの
 
-ユーザー、パスワード、グループ、グループの所属、アプリケーションを使えるグループの結びつけ、アプリケーションの表示設定(説明・アイコン・表示グループ・新しいタブで開くかなど)は、Authentik の状態として扱い、Ansible では管理しない。Authentik の画面で設定する。権限はグループに付け、ユーザーには直接付けない。OIDC のアプリケーションは、グループを結びつけるまで、Authentik のすべてのユーザーが使える(認証プロキシと SAML のアプリケーションは、上のとおり Blueprint がグループで絞る)。緊急用の管理者 `akadmin` は、初回の起動時に `vault/authentik.yml` のパスワードとトークンで作られる(2回目以降は変更されない)。Google でログインするユーザーは、メールアドレスを Google アカウントと同じにする。
+ユーザー、パスワード、グループ、グループの所属、アプリケーションを使えるグループの結びつけ、アプリケーションの表示設定(説明・アイコン・表示グループ・新しいタブで開くかなど)は、Authentik の状態として扱い、Ansible では管理しない。Authentik の画面で設定する。権限はグループに付け、ユーザーには直接付けない。OIDC のアプリケーションは、グループを結びつけるまで、Authentik のすべてのユーザーが使える(認証プロキシと SAML のアプリケーションは、上のとおり Blueprint がグループで絞る)。緊急用の管理者 `akadmin` は、初回の起動時に `vault/authentik/google.yml` のパスワードとトークンで作られる(2回目以降は変更されない)。Google でログインするユーザーは、メールアドレスを Google アカウントと同じにする。
 
 Blueprint が宣言するアプリケーションの名前は、適用のたびに宣言の値に戻る。ほかの表示設定(起動 URL を含む)は、画面で変えた値が残る。
+
+[障害復旧と復元試験](../../docs/recovery.md)に、認証停止時の管理経路、DB とファイルの復元、全損時の作業順をまとめている。

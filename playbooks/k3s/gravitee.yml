@@ -16,7 +16,8 @@
     gravitee_user_reference_secret: "{{ vault_gravitee_user_reference_secret }}"
     gravitee_oidc_client_secret: "{{ vault_gravitee_oidc_client_secret }}"
   vars_files:
-    - "{{ playbook_dir }}/../../vault/k3s.yml"
-    - "{{ playbook_dir }}/../../vault/gravitee.yml"
+    - "{{ playbook_dir }}/../../vault/k3s/api.yml"
+    - "{{ playbook_dir }}/../../vault/gravitee/service.yml"
+    - "{{ playbook_dir }}/../../vault/gravitee/oidc.yml"
   roles:
     - k3s_gravitee

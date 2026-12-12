@@ -25,7 +25,7 @@ litellm_provider_keys: {}
 litellm_values: {}
 # 管理 API は LAN/VPN 用のホスト名で TLS を検証する
 litellm_management_url: "https://{{ litellm_host }}"
-# 既存の仮想キーの論理名と利用範囲(キーのハッシュは vault/litellm_keys.yml)
+# 既存の仮想キーの論理名と利用範囲(キーのハッシュは vault/litellm/keys.yml)
 litellm_managed_keys: []
 # キーの識別子と秘密値。通常の設定宣言とは分けて playbook が渡す
 litellm_key_material: {}
@@ -40,4 +40,4 @@ litellm_managed_key_fields:
   - metadata
 # ライフサイクル操作では「論理名/操作」を確認値に指定する
 litellm_key_confirm: ""
-litellm_key_file: "{{ role_path }}/../../vault/litellm_keys.yml"
+litellm_key_file: "{{ role_path }}/../../vault/litellm/keys.yml"

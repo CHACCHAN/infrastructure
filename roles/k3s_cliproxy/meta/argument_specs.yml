@@ -33,20 +33,20 @@ argument_specs:
         type: str
         required: true
         no_log: true
-        description: "管理画面と管理 API の管理キー(vault/cliproxy.yml)"
+        description: "管理画面と管理 API の管理キー(vault/cliproxy/service.yml)"
       cliproxy_api_keys:
         type: list
         elements: str
         required: true
         no_log: true
-        description: "API のクライアントの鍵の初期値(vault/cliproxy.yml)。設定ファイルが無いときだけ使われ、以降は管理画面で管理する"
+        description: "API のクライアントの鍵の初期値(vault/cliproxy/service.yml)。設定ファイルが無いときだけ使われ、以降は管理画面で管理する"
       cliproxy_trusted_proxies:
         type: list
         elements: str
         description: "転送ヘッダーを信頼する送信元(CIDR)の初期値"
       cliproxy_ingress_middleware:
         type: str
-        description: "公開ホスト名のすべてのパスに掛ける、認証プロキシのミドルウェア(<namespace>-<名前>@kubernetescrd)"
+        description: "管理画面と管理 API の経路に掛ける、認証プロキシのミドルウェア(<namespace>-<名前>@kubernetescrd)"
       cliproxy_timezone:
         type: str
         description: "コンテナのタイムゾーン"

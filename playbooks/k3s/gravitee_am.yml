@@ -16,7 +16,7 @@
     gravitee_am_certificate_key_password: "{{ vault_gravitee_am_certificate_key_password }}"
     gravitee_am_certificate_store_password: "{{ vault_gravitee_am_certificate_store_password }}"
   vars_files:
-    - "{{ playbook_dir }}/../../vault/k3s.yml"
-    - "{{ playbook_dir }}/../../vault/gravitee_am.yml"
+    - "{{ playbook_dir }}/../../vault/k3s/api.yml"
+    - "{{ playbook_dir }}/../../vault/gravitee_am/service.yml"
   roles:
     - k3s_gravitee_am

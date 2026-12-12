@@ -3,6 +3,8 @@
 __nextcloud_initial_settings_marker: /var/www/html/config/.lab-initial-settings
 __nextcloud_values:
   fullnameOverride: "{{ nextcloud_release_name }}"
+  image:
+    tag: "{{ nextcloud_version }}"
   replicaCount: 1
   ingress:
     enabled: false

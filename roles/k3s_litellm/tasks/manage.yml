@@ -45,22 +45,20 @@
   no_log: true
 
 - name: 更新する差分を計算する
-  ansible.builtin.import_tasks: plan.yml
-
-- name: 反映後の確認が必要か記録する
   ansible.builtin.set_fact:
-    __litellm_verify_needed: "{{ __litellm_key_changes | length > 0 }}"
+    __litellm_key_plan: "{{ __litellm_resolved_keys | litellm_key_plan(__litellm_current_keys) }}"
+  no_log: true
 
 - name: 更新する設定の件数を表示する
   ansible.builtin.debug:
-    msg: "{{ '仮想キー %d 件' | format(__litellm_key_changes | length) }}"
-  changed_when: __litellm_verify_needed | bool
+    msg: "{{ '仮想キー %d 件' | format(__litellm_key_plan.summary | length) }}"
+  changed_when: __litellm_key_plan.changes | length > 0
 
 - name: 値を表示せず変更対象を確認する
   ansible.builtin.debug:
     msg:
-      keys: "{{ __litellm_key_change_summary }}"
-  when: (ansible_check_mode or ansible_diff_mode) and __litellm_verify_needed
+      keys: "{{ __litellm_key_plan.summary }}"
+  when: (ansible_check_mode or ansible_diff_mode) and __litellm_key_plan.changes | length > 0
 
 - name: 既存仮想キーの設定を更新する
   ansible.builtin.uri:
@@ -74,24 +72,21 @@
     unredirected_headers: [Authorization]
     validate_certs: true
     status_code: 200
-  loop: "{{ __litellm_key_changes }}"
+  loop: "{{ __litellm_key_plan.changes }}"
   when: not ansible_check_mode
   changed_when: true
   no_log: true
 
 - name: 反映された設定を確認する
-  when: not ansible_check_mode and __litellm_verify_needed
+  when: not ansible_check_mode and __litellm_key_plan.changes | length > 0
   block:
     - name: 反映後の設定を取得する
       ansible.builtin.include_tasks: read_api.yml
 
-    - name: 反映後の差分を計算する
-      ansible.builtin.include_tasks: plan.yml
-
     - name: 管理対象の設定が反映されていることを確認する
       ansible.builtin.assert:
         that:
-          - __litellm_key_changes | length == 0
+          - (__litellm_resolved_keys | litellm_key_plan(__litellm_current_keys)).changes | length == 0
         fail_msg: 管理 API の反映を確認できません。反映の遅延または非対応のフィールドを確認してください。
         quiet: true
       no_log: true

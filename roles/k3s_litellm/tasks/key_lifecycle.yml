@@ -40,6 +40,9 @@
     - name: キー台帳の存在を確認する
       ansible.builtin.stat:
         path: "{{ litellm_key_file }}"
+        get_checksum: false
+        get_mime: false
+        get_attributes: false
       register: __litellm_key_registry_stat
 
     - name: キー台帳が通常ファイルであることを確認する
@@ -131,11 +134,14 @@
     - name: 登録済みのキーの状態をまとめる
       ansible.builtin.set_fact:
         __litellm_key_active_hash: "{{ __litellm_key_entry.hash | default('') }}"
-        __litellm_key_active_present: "{{ __litellm_key_entry.hash | default('') in __litellm_current_keys | map(attribute='token') | list }}"
+        __litellm_key_active_present: >-
+          {{ __litellm_key_entry.hash is defined and
+             __litellm_key_entry.hash in __litellm_current_keys | map(attribute='token') }}
         __litellm_key_pending_present: >-
-          {{ __litellm_key_entry.pending_hash | default('') in __litellm_current_keys | map(attribute='token') | list }}
+          {{ __litellm_key_entry.pending_hash is defined and
+             __litellm_key_entry.pending_hash in __litellm_current_keys | map(attribute='token') }}
         __litellm_key_current: >-
-          {{ (__litellm_current_keys | selectattr('token', 'equalto', __litellm_key_target_hash) | list | first) | default({}) }}
+          {{ (__litellm_current_keys | selectattr('token', 'equalto', __litellm_key_target_hash) | first) | default({}) }}
       no_log: true
 
     - name: 発行済みのキーを取り違えていないことを確認する
@@ -146,9 +152,7 @@
             __litellm_key_active_present or
             (litellm_key_action == 'rotate' and __litellm_key_pending_present)
           - litellm_key_action != 'rotate' or __litellm_key_active_hash is match('^[a-f0-9]{64}$')
-          - >-
-            litellm_key_action != 'retire' or
-            __litellm_key_target_hash in __litellm_current_keys | map(attribute='token') | list
+          - litellm_key_action != 'retire' or __litellm_key_current | length > 0
           - litellm_key_action not in ['block', 'unblock', 'retire'] or __litellm_key_entry.pending_token is not defined
         quiet: true
         fail_msg: キー台帳と実環境が一致しないため停止しました。処理中の操作を確認してください。

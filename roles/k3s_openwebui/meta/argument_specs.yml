@@ -40,7 +40,7 @@ argument_specs:
         type: str
         required: true
         no_log: true
-        description: "DB の所有者のロールのパスワード(vault/openwebui.yml)"
+        description: "DB の所有者のロールのパスワード(vault/openwebui/service.yml)"
       openwebui_oidc_client_id:
         type: str
         description: "OIDC の client_id"
@@ -48,12 +48,12 @@ argument_specs:
         type: str
         required: true
         no_log: true
-        description: "OIDC の client_secret(vault/openwebui.yml)"
+        description: "OIDC の client_secret(vault/openwebui/oidc.yml)"
       openwebui_secret_key:
         type: str
         required: true
         no_log: true
-        description: "セッションの署名鍵(vault/openwebui.yml。変えると全員がログアウトされる)"
+        description: "セッションの署名鍵(vault/openwebui/service.yml。変えると全員がログアウトされる)"
       openwebui_admin_email:
         type: str
         required: true
@@ -62,7 +62,7 @@ argument_specs:
         type: str
         required: true
         no_log: true
-        description: "緊急用の管理者のパスワード(vault/openwebui.yml。ユーザーが1人もいないときにだけ使われる)"
+        description: "緊急用の管理者のパスワード(vault/openwebui/service.yml。ユーザーが1人もいないときにだけ使われる)"
       openwebui_values:
         type: dict
         description: "OpenWebUI の Helm values の上書き(基本値へ再帰的に合成する。例: resources、TZ)"

@@ -2,7 +2,7 @@
 # 秘密情報と、公開ホスト名(cliproxy_host)は、既定値を持たない。
 ---
 # ローカルチャート(files/chart/Chart.yaml)のバージョン
-cliproxy_chart_version: "0.4.0"
+cliproxy_chart_version: "0.4.1"
 # イメージのタグ(公式の docker-compose.yml が使うイメージ)
 cliproxy_version: "v8.1.17"
 cliproxy_image: docker.io/eceasy/cli-proxy-api
@@ -14,7 +14,7 @@ cliproxy_port: 8317
 # k3s の既定の cluster-cidr に合わせている。vm_k3s で cluster-cidr を変えるときは、ここも変える(設定ファイルが無いときだけ使われる初期値)
 cliproxy_trusted_proxies:
   - 10.42.0.0/16
-# 公開ホスト名のすべてのパスに掛ける、Authentik の認証プロキシのミドルウェア。API はクラスタ内の Service からだけ使う
+# 管理画面と管理 API の経路に掛ける、Authentik の認証プロキシのミドルウェア。API はクラスタ内の Service からだけ使う
 cliproxy_ingress_middleware: authentik-forward-auth@kubernetescrd
 cliproxy_timezone: Asia/Tokyo
 # 設定ファイル・プロバイダーの認証情報・プラグイン・Antigravity CLI を置くボリューム(Longhorn)の大きさ
