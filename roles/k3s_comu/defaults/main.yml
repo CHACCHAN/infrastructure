@@ -3,7 +3,7 @@
 # 秘密情報と、公開ホスト名(comu_host・livekit_host・authentik_host)は、既定値を持たない。
 ---
 # チャートのバージョン(イメージの版も同じ)
-comu_chart_version: "0.1.7"
+comu_chart_version: "0.1.8"
 comu_chart_url: oci://ghcr.io/chacchan/charts/comu
 # Helm のリリース名(チャートの名前と同じにすると、Service の名前もこれになる)
 comu_release_name: comu
@@ -23,7 +23,7 @@ comu_home_assistant_url: http://home-assistant.home-assistant.svc.cluster.local:
 # api から見た LiteLLM(クラスタ内の Service。部屋の絵の候補を作る LLM)
 comu_llm_url: http://litellm.litellm.svc.cluster.local:4000
 # LiteLLM に登録してあるモデル名と推論の強さ(low・medium・high・max など。空なら既定)
-comu_llm_model: deepseek-v4.1-flash
+comu_llm_model: deepseek-v4.1-flash-eco
 comu_llm_effort: max
 # Helm values の上書き(基本値へ再帰的に合成する)
 comu_values: {}

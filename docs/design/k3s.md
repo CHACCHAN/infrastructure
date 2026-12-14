@@ -241,7 +241,7 @@ kubectl・Ansible
   - データは、専用の PostgreSQL(`comu-db`)に置く。Redis はチャートが置き、ボリュームを持たない(消えてよいものだけを置く)。
   - ログインは、Authentik の OIDC クライアント `comu`(シークレットは `vault/comu/oidc.yml`。リダイレクト URI は `https://comu.<lab_domain>/api/auth/callback`)で行う。comu は ID トークンの `groups` で権限を決め、`admins` を管理者にする(オーナーの判断)。アプリケーションを使えるグループの結びつけは、Authentik の画面で行う(状態)。
   - 天気・ニュース・カメラは、Home Assistant にあるものを使う。comu の api は、クラスタ内の Service で Home Assistant の API につなぐ。トークンは、OIDC のユーザーが発行した長期のアクセストークン(`vault/home_assistant/service.yml`。オーナーの判断)。
-  - 部屋の絵の候補を作る LLM は、クラスタ内の Service(`http://litellm.litellm.svc.cluster.local:4000`)で LiteLLM へ直接つなぐ。専用の LiteLLM 仮想キー(`comu`、`deepseek-v4.1-flash` のみ許可)を発行して `vault/comu/service.yml` に置き、モデルは `deepseek-v4.1-flash`・推論の強さは `max` を使う(オーナーの判断)。
+  - 部屋の絵の候補を作る LLM は、クラスタ内の Service(`http://litellm.litellm.svc.cluster.local:4000`)で LiteLLM へ直接つなぐ。専用の LiteLLM 仮想キー(`comu`、`deepseek-v4.1-flash-eco` のみ許可)を発行して `vault/comu/service.yml` に置き、モデルは `deepseek-v4.1-flash-eco`・推論の強さは `max` を使う(オーナーの判断)。
   - 映像・音声は、別に入れた LiveKit を使う。Cloudflare Tunnel は映像・音声(UDP)を通せないため、LAN と VPN からだけ使う。
   - comu はパスワードのログインを持たないため、緊急用のユーザーを置かない。Authentik が使えない間は、新しくログインできない。
 - LiveKit(映像・音声の SFU)を、公式のチャート(`livekit-server`)で、comu と別の namespace(`livekit`)に置く(オーナーの判断)。

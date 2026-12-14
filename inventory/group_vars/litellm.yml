@@ -41,4 +41,4 @@ litellm_managed_keys:
     settings:
       key_alias: Comu
       models:
-        - deepseek-v4.1-flash
+        - deepseek-v4.1-flash-eco
