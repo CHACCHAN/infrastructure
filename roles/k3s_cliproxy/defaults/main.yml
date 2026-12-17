@@ -20,7 +20,7 @@ cliproxy_timezone: Asia/Tokyo
 # 設定ファイル・プロバイダーの認証情報・プラグイン・Antigravity CLI を置くボリューム(Longhorn)の大きさ
 cliproxy_storage_size: 2Gi
 # ログと管理画面のファイル、Antigravity CLI の一時展開先を置く作業用のディレクトリ(Pod を作り直すと消える)の上限
-cliproxy_work_size: 1Gi
+cliproxy_work_size: 8Gi
 cliproxy_resources:
   requests:
     cpu: 100m
