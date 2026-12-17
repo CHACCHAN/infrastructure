@@ -14,6 +14,8 @@ k3s:
     k3s02:
       id: 2
       node: pve02
+      # pve02 の ssd01 が SATA リンクダウンを起こしたため ssd03(KIOXIA) に配置する
+      pve_vm_storage: ssd03
       heavy_workloads: true
       pve_vm_agent: 1
     k3s03:

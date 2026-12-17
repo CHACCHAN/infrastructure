@@ -1,6 +1,6 @@
 # k3s ノードの VM に共通する値(ロールの既定値との差分)。
 ---
-pve_vm_memory: 12288
+pve_vm_memory: 16384
 pve_vm_cores: 4
 pve_vm_disk_size: 430
 # 各ノードの ssd01(docs/design/pve.md)
